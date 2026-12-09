@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sway Admin</title>
+<style>
+  :root { --primary:#5B4CF0; --teal:#14B8A6; --amber:#F5A524; --rose:#E5484D; --slate:#64748B; --bg:#FAF8FF; --surface:#FFFFFF; --ink:#17162B;
+          --muted:#6E6B85; --line:#ECE9F6; --chip:#F1EEFF; --grad:linear-gradient(135deg,#5B4CF0,#14B8A6); --prem:linear-gradient(135deg,#2B1F7A,#5B4CF0,#7C6CFF); }
+  .dark { --primary:#8A7DFF; --bg:#0F0E1A; --surface:#1A1928; --ink:#F2F0FF; --muted:#A9A6C2; --line:#2A2840; --chip:#24223A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { font-family:Roboto,"Segoe UI",system-ui,"Noto Sans Ethiopic",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  svg { flex:none; }
+  .app { display:flex; height:100vh; }
+  /* sidebar */
+  .side { width:248px; flex:none; background:var(--surface); border-inline-end:1px solid var(--line); display:flex; flex-direction:column; padding:18px 12px; }
+  .brand { display:flex; align-items:center; gap:10px; padding:4px 10px 22px; }
+  .brand .mk { width:36px; height:36px; border-radius:11px; background:var(--grad); display:grid; place-items:center; }
+  .brand b { font-size:20px; font-weight:800; letter-spacing:-.4px; } .brand small { display:block; font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.4px; text-transform:uppercase; }
+  .nav a { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; color:var(--muted); font-weight:600; cursor:pointer; text-decoration:none; margin-bottom:2px; }
+  .nav a:hover { background:var(--chip); color:var(--ink); }
+  .nav a.on { background:color-mix(in srgb, var(--primary) 12%, transparent); color:var(--primary); }
+  .nav a .ct { margin-inline-start:auto; min-width:22px; height:22px; padding:0 7px; border-radius:11px; background:var(--rose); color:#fff; font-size:11px; display:grid; place-items:center; }
+  .nav .sec { font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); padding:16px 12px 6px; opacity:.8; }
+  .me { margin-top:auto; display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:var(--chip); }
+  .me .av { width:36px; height:36px; border-radius:50%; background:var(--prem); color:#fff; display:grid; place-items:center; font-weight:700; }
+  .me b { display:block; font-size:13px; } .me span { font-size:11px; color:var(--muted); }
+  /* main */
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .top { height:68px; flex:none; display:flex; align-items:center; gap:14px; padding:0 28px; border-bottom:1px solid var(--line); background:var(--surface); }
+  .top h1 { margin:0; font-size:22px; font-weight:700; flex:1; }
+  .search { display:flex; align-items:center; gap:8px; height:42px; width:320px; border:1px solid var(--line); border-radius:21px; padding:0 14px; color:var(--muted); background:var(--bg); }
+  .search input { border:0; outline:0; background:none; flex:1; }
+  .icb { width:42px; height:42px; border-radius:50%; border:0; background:none; display:grid; place-items:center; cursor:pointer; color:var(--muted); }
+  .icb:hover { background:var(--chip); color:var(--ink); }
+  .content { flex:1; overflow-y:auto; padding:24px 28px 40px; }
+  /* building blocks */
+  .grid { display:grid; gap:16px; }
+  .kpis { grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); }
+  .card { background:var(--surface); border-radius:20px; padding:18px; border:1px solid var(--line); }
+  .kpi .i { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; }
+  .kpi .v { font-size:28px; font-weight:800; margin-top:12px; letter-spacing:-.5px; }
+  .kpi .l { color:var(--muted); font-weight:600; font-size:12px; letter-spacing:.3px; text-transform:uppercase; }
+  .kpi .d { font-size:12px; margin-top:4px; color:var(--teal); font-weight:600; }
+  .kpi.link { cursor:pointer; } .kpi.link:hover { border-color:var(--primary); }
+  .ch { display:flex; align-items:center; gap:10px; margin-bottom:14px; } .ch h3 { margin:0; font-size:16px; font-weight:700; flex:1; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .pill { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .p-pend { background:#F5A52422; color:#B7791F; } .dark .p-pend { color:#F5C46B; }
+  .p-ok { background:#14B8A622; color:#0F8A7E; } .dark .p-ok { color:#5EE0D2; }
+  .p-bad { background:#E5484D22; color:var(--rose); }
+  .p-info { background:color-mix(in srgb, var(--primary) 14%, transparent); color:var(--primary); }
+  .p-gray { background:var(--chip); color:var(--muted); }
+  .btn { height:40px; padding:0 18px; border-radius:20px; border:0; cursor:pointer; font-weight:700; letter-spacing:.4px; text-transform:uppercase; font-size:12px;
+         display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+  .btn.pri { background:var(--grad); color:#fff; } .btn.ok { background:var(--teal); color:#fff; } .btn.bad { background:var(--rose); color:#fff; }
+  .btn.out { background:none; border:1.5px solid var(--line); color:var(--ink); } .btn.out:hover { border-color:var(--primary); color:var(--primary); }
+  .btn.ghost { background:none; color:var(--primary); padding:0 10px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .tab { border:0; border-radius:18px; padding:8px 14px; background:var(--chip); font-weight:600; cursor:pointer; color:var(--ink); font-size:13px; }
+  .tab.on { background:color-mix(in srgb, var(--primary) 14%, transparent); color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:start; font-size:11px; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); font-weight:700; padding:10px 12px; border-bottom:1px solid var(--line); }
+  td { padding:12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr.clk { cursor:pointer; } tr.clk:hover td { background:var(--chip); }
+  .who { display:flex; align-items:center; gap:10px; } .who b { display:block; font-weight:600; } .who span { font-size:12px; color:var(--muted); }
+  .ava { border-radius:50%; overflow:hidden; flex:none; } .ava canvas, .ph canvas { width:100%; height:100%; display:block; }
+  .split { display:grid; grid-template-columns:minmax(320px, 420px) 1fr; gap:16px; align-items:start; }
+  .qitem { display:flex; gap:12px; align-items:center; padding:12px; border-radius:14px; cursor:pointer; border:1.5px solid transparent; }
+  .qitem:hover { background:var(--chip); } .qitem.on { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 6%, transparent); }
+  .qitem .tx { flex:1; min-width:0; } .qitem .tx b { display:block; font-weight:600; } .qitem .tx span { display:block; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin:14px 0; }
+  .fact { background:var(--chip); border-radius:14px; padding:10px 14px; } .fact small { display:block; font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); }
+  .fact b { font-size:16px; }
+  .warn { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:14px; background:#E5484D14; color:var(--rose); font-weight:600; font-size:13px; margin-bottom:10px; }
+  .good { background:#14B8A614; color:#0F8A7E; } .dark .good { color:#5EE0D2; }
+  .receipt { background:var(--chip); border-radius:16px; height:440px; display:grid; place-items:center; overflow:hidden; cursor:zoom-in; }
+  .receipt img { max-width:100%; max-height:100%; }
+  .acts { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .empty { text-align:center; padding:60px 20px; color:var(--muted); } .empty b { display:block; font-size:16px; color:var(--ink); margin:12px 0 4px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .ph { border-radius:16px; overflow:hidden; aspect-ratio:.78; position:relative; background:var(--chip); }
+  .ph .lab { position:absolute; top:10px; inset-inline-start:10px; background:rgba(0,0,0,.55); color:#fff; padding:4px 10px; border-radius:10px; font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; }
+  .ph .pose { position:absolute; bottom:10px; inset-inline-start:10px; inset-inline-end:10px; background:rgba(255,255,255,.9); color:#17162B; padding:6px 10px; border-radius:10px; font-size:12px; font-weight:600; }
+  .field { width:100%; height:44px; border:1px solid var(--line); border-radius:12px; padding:0 14px; background:var(--bg); outline:none; }
+  .field:focus { border:2px solid var(--primary); padding:0 13px; }
+  textarea.field { height:auto; padding:10px 14px; min-height:80px; resize:vertical; }
+  label.f { display:block; font-weight:600; font-size:13px; margin:14px 0 6px; } label.f small { font-weight:400; color:var(--muted); }
+  /* drawer, modal, toast */
+  .scrim { position:fixed; inset:0; background:rgba(15,14,26,.45); z-index:20; animation:fade .2s; }
+  @keyframes fade { from { opacity:0; } }
+  .drawer { position:fixed; top:0; bottom:0; inset-inline-end:0; width:min(520px, 100vw); background:var(--surface); z-index:21; display:flex; flex-direction:column; animation:slide .25s ease; box-shadow:-10px 0 40px rgba(0,0,0,.15); }
+  @keyframes slide { from { transform:translateX(100%); } } [dir=rtl] .drawer { animation:none; }
+  .drawer .dh { display:flex; align-items:center; padding:16px 20px; border-bottom:1px solid var(--line); } .drawer .dh h3 { margin:0; flex:1; font-size:18px; }
+  .drawer .db { flex:1; overflow-y:auto; padding:20px; }
+  .modal { position:fixed; inset:0; display:grid; place-items:center; z-index:30; padding:20px; }
+  .modal .box { background:var(--surface); border-radius:24px; padding:24px; width:min(460px, 100%); animation:pop .2s ease; }
+  @keyframes pop { from { transform:scale(.95); opacity:0; } }
+  .modal h3 { margin:0 0 6px; font-size:20px; } .modal p { margin:0 0 6px; color:var(--muted); line-height:20px; }
+  .opts { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+  .opt { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; cursor:pointer; border:1.5px solid var(--line); }
+  .opt.on { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 6%, transparent); }
+  .opt i { width:18px; height:18px; border-radius:50%; border:2px solid var(--muted); flex:none; position:relative; }
+  .opt.on i { border-color:var(--primary); } .opt.on i::after { content:""; position:absolute; inset:3px; border-radius:50%; background:var(--primary); }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:12px 20px; border-radius:14px; font-weight:600; z-index:40; animation:pop .2s; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .bars { display:flex; align-items:flex-end; gap:8px; height:180px; padding-top:10px; }
+  .bars .b { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end; }
+  .bars .b i { width:100%; max-width:30px; border-radius:8px 8px 4px 4px; background:var(--grad); display:block; min-height:4px; }
+  .bars .b small { font-size:10px; color:var(--muted); }
+  .mix { display:flex; height:12px; border-radius:6px; overflow:hidden; margin:10px 0 14px; }
+  .legend div { display:flex; align-items:center; gap:8px; padding:4px 0; } .legend i { width:10px; height:10px; border-radius:3px; }
+  .lrow { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); } .lrow:last-child { border-bottom:0; }
+  .sw { width:44px; height:26px; border-radius:13px; background:var(--line); position:relative; cursor:pointer; flex:none; border:0; }
+  .sw::after { content:""; position:absolute; top:3px; inset-inline-start:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .sw.on { background:var(--primary); } .sw.on::after { inset-inline-start:21px; }
+  .login { min-height:100vh; display:grid; place-items:center; background:var(--prem); padding:20px; }
+  .login .box { background:var(--surface); border-radius:28px; padding:32px; width:min(400px,100%); }
+  .demo { font-size:12px; color:var(--muted); background:var(--chip); padding:10px 12px; border-radius:12px; margin-top:16px; line-height:17px; }
+  @media (max-width:900px) { .side { width:72px; padding:18px 8px; } .side .lbl, .brand div, .me div, .nav .sec, .nav a .ct { display:none; } .split { grid-template-columns:1fr; } .search { width:auto; flex:1; } .top h1 { display:none; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* =====================================================================================
+   Sway admin panel (demo data). Every action below maps to a Supabase call later:
+   approve/reject receipt, review report, verify user, grant Plus, suspend/ban, settings.
+   ===================================================================================== */
+const DAY = 864e5, NOW = Date.now();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
+const I = {
+  dash:"M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
+  pay:"M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
+  flag:"M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z",
+  verify:"M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z",
+  users:"M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+  gear:"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  log:"M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z",
+  search:"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  moon:"M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z",
+  close:"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  check:"M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  x:"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+  warn:"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+  star:"M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+  money:"M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z",
+  person:"M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+  block:"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.902 7.902 0 0 1 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1A7.902 7.902 0 0 1 20 12c0 4.42-3.58 8-8 8z",
+  out:"M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z",
+  chat:"M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
+  dl:"M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
+};
+
+/* ---------------- portrait art (same as the app's ProfileArt) ---------------- */
+function hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return `rgb(${Math.round(f(5) * 255)},${Math.round(f(3) * 255)},${Math.round(f(1) * 255)})`; }
+function drawArt(cv, seed, idx) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+  const g = cv.getContext("2d"), w = cv.width, h = cv.height, s = seed * 31 + idx * 17, h1 = (s * 47) % 360, h2 = (h1 + 40 + idx * 25) % 360;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, hsv(h1, .45, .92)); gr.addColorStop(1, hsv(h2, .65, .55)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const skin = ["#F1C7A5","#D9A27C","#B07A55","#8A5A3B","#5E3B26"][Math.abs(seed) % 5], hair = ["#2B1D16","#5A3A22","#B98A4E","#1C1C24","#7A2E1E"][Math.abs(Math.trunc(seed / 3)) % 5];
+  const shirt = hsv((h1 + 180) % 360, .55, .75), v = Math.abs(s) % 3, c = (x, y, rr, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); };
+  c(w * (.15 + v * .3), h * .18, w * .55, "rgba(255,255,255,.18)"); c(w * .95, h * .55, w * .4, "rgba(0,0,0,.08)");
+  const cx = w * (.5 + (v - 1) * .06), hr = w * .16, hy = h * .42;
+  g.fillStyle = shirt; g.beginPath(); g.moveTo(cx - w * .42, h * 1.02); g.bezierCurveTo(cx - w * .4, h * .7, cx - w * .2, h * .62, cx, h * .62);
+  g.bezierCurveTo(cx + w * .2, h * .62, cx + w * .4, h * .7, cx + w * .42, h * 1.02); g.closePath(); g.fill();
+  g.fillStyle = skin; g.fillRect(cx - hr * .38, hy + hr * .6, hr * .76, h * .62 - hy - hr * .4);
+  if (Math.abs(seed) % 2 === 0) { g.fillStyle = hair; g.beginPath(); g.roundRect(cx - hr * 1.15, hy - hr * 1.05, hr * 2.3, hr * 2.9, hr); g.fill(); }
+  c(cx, hy, hr, skin); g.fillStyle = hair; g.beginPath(); g.ellipse(cx, hy - hr * .35, hr * 1.05, hr * .75, 0, Math.PI, 0); g.closePath(); g.fill();
+  const e = "rgba(42,30,26,.85)"; c(cx - hr * .35, hy + hr * .05, hr * .08, e); c(cx + hr * .35, hy + hr * .05, hr * .08, e);
+  g.strokeStyle = e; g.lineWidth = hr * .07; g.lineCap = "round"; g.beginPath(); g.ellipse(cx, hy + hr * .35, hr * .35, hr * .25, 0, .35, 2.8); g.stroke();
+}
+const paint = () => requestAnimationFrame(() => document.querySelectorAll("canvas[data-seed]").forEach(c => drawArt(c, +c.dataset.seed, +c.dataset.idx || 0)));
+const ava = (seed, size = 40, idx = 0) => `<span class="ava" style="width:${size}px;height:${size}px;display:inline-block"><canvas data-seed="${seed}" data-idx="${idx}"></canvas></span>`;
+
+/* ---------------- demo data ---------------- */
+const FIRST = ["Hana","Abel","Selam","Dawit","Meron","Yonas","Liya","Samuel","Ruth","Kidus","Bethel","Nahom","Saron","Eyob","Mahlet","Robel","Tsion","Biruk","Hiwot","Natnael",
+  "Mekdes","Henok","Rahel","Fitsum","Feven","Amanuel","Lidya","Bereket","Eden","Yared","Sara","Mikias","Helen","Kaleb","Martha","Tewodros","Bezawit","Elias","Yordanos","Daniel",
+  "Ayan","Abdi","Hodan","Faisal","Ifrah","Chaltu","Gemechu","Lensa","Tolosa","Senait"];
+const REG = ["Addis Ababa","Oromia","Amhara","Tigray","Sidama","Dire Dawa","Harari","Somali","Afar","Central Ethiopia","South Ethiopia","Gambela"];
+const PLANS = { day:{ name:"1 day", days:1, price:100 }, week:{ name:"1 week", days:7, price:500 }, month:{ name:"1 month", days:30, price:1500 } };
+let rnd = 7; const R = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(R() * a.length)];
+const users = FIRST.map((n, i) => ({
+  id:"u" + (i + 1), name:n, age:19 + Math.floor(R() * 18), gender:i % 2 ? "Man" : "Woman", seed:11 + i * 7, region:pick(REG), country:i % 13 === 0 ? "Kenya" : "Ethiopia",
+  joined:NOW - Math.floor(R() * 120) * DAY, plusUntil:R() < .25 ? NOW + Math.floor(R() * 25 + 1) * DAY : null, verified:R() < .35, status:"active",
+  email:R() < .4 ? n.toLowerCase() + "@mail.com" : null, telegram:"@" + n.toLowerCase() + (10 + i), likes:Math.floor(R() * 300), matches:Math.floor(R() * 40),
+}));
+users[7].status = "suspended"; users[7].suspendedUntil = NOW + 4 * DAY; users[19].status = "banned";
+const U = id => users.find(u => u.id === id);
+
+function receiptImg(amount, ref, when, okName = true) {
+  const d = new Date(when), ds = d.toISOString().slice(0, 10) + " " + d.toTimeString().slice(0, 5);
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640">
+  <rect width="360" height="640" fill="#F4F7F6"/><rect width="360" height="120" fill="#1E9E6A"/>
+  <circle cx="180" cy="150" r="38" fill="#fff" stroke="#1E9E6A" stroke-width="4"/><path d="M162 150l12 12 24-24" stroke="#1E9E6A" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="180" y="62" text-anchor="middle" font-family="Arial" font-size="20" fill="#fff" font-weight="700">Mobile money</text>
+  <text x="180" y="88" text-anchor="middle" font-family="Arial" font-size="13" fill="#DFF5EA">Transfer successful</text>
+  <text x="180" y="230" text-anchor="middle" font-family="Arial" font-size="40" font-weight="700" fill="#17162B">-${amount}.00 ETB</text>
+  ${[["Transaction ID", ref], ["Date", ds], ["To", okName ? "Sway Payments" : "Unknown"], ["To number", "09******41"], ["Service fee", "0.00 ETB"], ["Status", "Completed"]]
+    .map(([k, v], i) => `<text x="30" y="${300 + i * 46}" font-family="Arial" font-size="14" fill="#6E6B85">${k}</text><text x="330" y="${300 + i * 46}" text-anchor="end" font-family="Arial" font-size="15" font-weight="700" fill="#17162B">${v}</text><line x1="30" x2="330" y1="${316 + i * 46}" y2="${316 + i * 46}" stroke="#E3E8E6"/>`).join("")}
+  <text x="180" y="610" text-anchor="middle" font-family="Arial" font-size="12" fill="#A0A7A4">DEMO RECEIPT · NOT A REAL PAYMENT</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+}
+const payments = [];
+[["u3","week",500,2,"pending"],["u12","month",1500,5,"pending"],["u25","day",100,9,"pending"],["u31","week",400,14,"pending"],["u9","week",500,22,"pending"],
+ ["u5","month",1500,26 * 60,"approved"],["u14","week",500,30 * 60,"approved"],["u18","day",100,50 * 60,"approved"],["u22","week",500,70 * 60,"rejected"],
+ ["u27","month",1500,90 * 60,"approved"],["u33","week",500,110 * 60,"approved"],["u40","day",100,130 * 60,"approved"],["u2","week",500,170 * 60,"approved"],
+ ["u44","month",1500,200 * 60,"approved"],["u16","week",500,250 * 60,"approved"],["u29","day",100,280 * 60,"approved"]].forEach(([uid, plan, amt, minsAgo, st], i) => {
+  const when = NOW - minsAgo * 60e3, ref = "DEM" + (73000000 + i * 1379);
+  payments.push({ id:"p" + (i + 1), userId:uid, plan, amount:amt, when, status:st, ref: i === 4 ? "DEM73001379" : ref, img:receiptImg(amt, i === 4 ? "DEM73001379" : ref, when),
+    reason: st === "rejected" ? "Payment not received" : null, by: st !== "pending" ? "Hana (Finance)" : null });
+});
+const REASONS = { "Inappropriate messages":"Messages", "Fake profile or scam":"Scam", "Offline behaviour":"Safety", "Blocked":"Block" };
+const reports = [
+  { id:"r1", reporter:"u4", reported:"u11", reason:"Fake profile or scam", when:NOW - 40 * 6e4, status:"open", text:"Asked me to send money for a bus ticket after two messages.", chat:[["u11","Hi dear, I need 2000 birr for transport, can you send?"],["u4","We just met?"],["u11","Send to my telebirr please, I will pay back"]] },
+  { id:"r2", reporter:"u6", reported:"u11", reason:"Fake profile or scam", when:NOW - 3 * 36e5, status:"open", text:"Same story, wants money.", chat:[] },
+  { id:"r3", reporter:"u15", reported:"u21", reason:"Inappropriate messages", when:NOW - 5 * 36e5, status:"open", text:"Rude and insulting messages.", chat:[["u21","(message hidden: insult)"]] },
+  { id:"r4", reporter:"u28", reported:"u35", reason:"Offline behaviour", when:NOW - 26 * 36e5, status:"open", text:"Was aggressive when we met at a café.", chat:[] },
+  { id:"r5", reporter:"u10", reported:"u37", reason:"Fake profile or scam", when:NOW - 30 * 36e5, status:"open", text:"Photos look like a model from the internet.", chat:[] },
+  { id:"r6", reporter:"u13", reported:"u24", reason:"Inappropriate messages", when:NOW - 3 * DAY, status:"resolved", outcome:"Warned", text:"Too many messages after I said no.", chat:[] },
+  { id:"r7", reporter:"u30", reported:"u20", reason:"Fake profile or scam", when:NOW - 6 * DAY, status:"resolved", outcome:"Banned", text:"Scam.", chat:[] },
+  { id:"r8", reporter:"u1", reported:"u8", reason:"Offline behaviour", when:NOW - 8 * DAY, status:"resolved", outcome:"Suspended 7 days", text:"Did not respect boundaries.", chat:[] },
+];
+const verifs = [["u1",2],["u17",40],["u26",90],["u36",150],["u42",300],["u48",500]].map(([uid, m], i) => ({ id:"v" + (i + 1), userId:uid, when:NOW - m * 6e4, pose:["Thumbs up 👍","Peace sign ✌️","Hand on head","Thumbs up 👍","Wave 👋","Peace sign ✌️"][i], status:"pending", mismatch:i === 3 }));
+const audit = [
+  { when:NOW - 26 * 36e5, who:"Hana (Finance)", what:"Approved payment", target:"Mekdes · 1 month · 1500 Birr" },
+  { when:NOW - 3 * DAY, who:"Dawit (Moderator)", what:"Warned user", target:"Saron (report r6)" },
+  { when:NOW - 6 * DAY, who:"Dawit (Moderator)", what:"Banned user", target:"Natnael (report r7)" },
+];
+const settings = { day:100, week:500, month:1500, telebirr:"0981151541", telegram:"@tebesaadmin", preMatch:3, freeLikes:50, autoHide:3 };
+const admins = [{ name:"You", email:"owner@sway.app", role:"Owner" }, { name:"Hana", email:"hana@sway.app", role:"Finance" }, { name:"Dawit", email:"dawit@sway.app", role:"Moderator" }];
+const ME = "You (Owner)";
+
+/* ---------------- helpers ---------------- */
+let view = "overview", sel = { payments:null, reports:null, verif:null }, filt = { payments:"pending", reports:"open", users:"all" }, q = "", dark = false, authed = false;
+const ago = t => { const m = Math.round((NOW - t) / 6e4); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 24) return h + " h ago"; return Math.round(h / 24) + " d ago"; };
+const date = t => new Date(t).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" });
+const birr = n => n.toLocaleString("en-US") + " Birr";
+const log = (what, target) => audit.unshift({ when:Date.now(), who:ME, what, target });
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+const isPlus = u => u.plusUntil && u.plusUntil > Date.now();
+const pend = { payments:() => payments.filter(p => p.status === "pending").length, reports:() => reports.filter(r => r.status === "open").length, verif:() => verifs.filter(v => v.status === "pending").length };
+function statusPill(s) { return { pending:`<span class="pill p-pend">Pending</span>`, approved:`<span class="pill p-ok">Approved</span>`, rejected:`<span class="pill p-bad">Rejected</span>`,
+  open:`<span class="pill p-pend">Open</span>`, resolved:`<span class="pill p-ok">Resolved</span>`, active:`<span class="pill p-ok">Active</span>`, suspended:`<span class="pill p-pend">Suspended</span>`,
+  banned:`<span class="pill p-bad">Banned</span>` }[s] || s; }
+function modal(html, wire) {
+  const m = document.createElement("div"); m.innerHTML = `<div class="scrim"></div><div class="modal"><div class="box">${html}</div></div>`; document.body.appendChild(m);
+  const close = () => m.remove(); m.querySelector(".modal").addEventListener("click", e => { if (e.target.classList.contains("modal")) close(); });
+  wire(m, close); return close;
+}
+function choose(title, body, options, confirmLabel, cls, onOk, withNote = true) {
+  let chosen = null;
+  modal(`<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="opts">${options.map((o, i) => `<div class="opt" data-i="${i}"><i></i>${esc(o)}</div>`).join("")}</div>
+    ${withNote ? `<label class="f">Note <small>(optional, shown to the user)</small></label><textarea class="field" id="mnote"></textarea>` : ""}
+    <div class="acts" style="justify-content:flex-end"><button class="btn out" id="mc">Cancel</button><button class="btn ${cls}" id="mo" disabled>${esc(confirmLabel)}</button></div>`, (m, close) => {
+    m.querySelectorAll(".opt").forEach(o => o.addEventListener("click", () => { m.querySelectorAll(".opt").forEach(x => x.classList.remove("on")); o.classList.add("on"); chosen = options[+o.dataset.i]; m.querySelector("#mo").disabled = false; }));
+    m.querySelector("#mc").addEventListener("click", close);
+    m.querySelector("#mo").addEventListener("click", () => { const note = m.querySelector("#mnote")?.value.trim(); close(); onOk(chosen, note); });
+  });
+}
+function confirmBox(title, body, label, cls, onOk) {
+  modal(`<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="acts" style="justify-content:flex-end"><button class="btn out" id="mc">Cancel</button><button class="btn ${cls}" id="mo">${esc(label)}</button></div>`,
+    (m, close) => { m.querySelector("#mc").addEventListener("click", close); m.querySelector("#mo").addEventListener("click", () => { close(); onOk(); }); });
+}
+
+/* ---------------- layout ---------------- */
+const NAV = [["overview","Overview",I.dash],["payments","Payments",I.pay,"payments"],["reports","Reports",I.flag,"reports"],["verif","Verification",I.verify,"verif"],
+  ["users","Users",I.users],["settings","Plans & settings",I.gear],["audit","Audit log",I.log]];
+function render() {
+  document.documentElement.classList.toggle("dark", dark);
+  const root = document.getElementById("root");
+  if (!authed) { root.innerHTML = loginView(); wireLogin(); return; }
+  root.innerHTML = `<div class="app"><aside class="side">
+      <div class="brand"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span>
+        <div><b>sway</b><small>Admin</small></div></div>
+      <nav class="nav">${NAV.map(([id, label, ic, cnt], i) => (i === 1 ? `<div class="sec">Queues</div>` : i === 4 ? `<div class="sec">Manage</div>` : "") +
+        `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span>${cnt && pend[cnt]() ? `<span class="ct">${pend[cnt]()}</span>` : ""}</a>`).join("")}</nav>
+      <div class="me"><span class="av">Y</span><div style="flex:1"><b>You</b><span>Owner · demo</span></div><button class="icb" id="logout" title="Sign out">${svg(I.out)}</button></div></aside>
+    <section class="main"><div class="top"><h1>${NAV.find(n => n[0] === view)[1]}</h1>
+      <label class="search">${svg(I.search, 18)}<input id="q" placeholder="Search users by name, email or Telegram" value="${esc(q)}"></label>
+      <button class="icb" id="theme" title="Dark mode">${svg(I.moon)}</button></div>
+      <div class="content" id="content">${({ overview, payments:payView, reports:repView, verif:verView, users:userView, settings:setView, audit:auditView })[view]()}</div></section></div>`;
+  root.querySelectorAll("[data-v]").forEach(a => a.addEventListener("click", () => { view = a.dataset.v; render(); }));
+  root.querySelector("#theme").addEventListener("click", () => { dark = !dark; render(); });
+  root.querySelector("#logout").addEventListener("click", () => { authed = false; render(); });
+  const qi = root.querySelector("#q"); qi.addEventListener("keydown", e => { if (e.key === "Enter") { q = qi.value.trim(); view = "users"; filt.users = "all"; render(); } });
+  ({ overview:wireOverview, payments:wirePay, reports:wireRep, verif:wireVer, users:wireUsers, settings:wireSet, audit:() => {} })[view]();
+  root.querySelectorAll("[data-user]").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); openUser(el.dataset.user); }));
+  paint();
+}
+function loginView() {
+  return `<div class="login"><div class="box"><div class="brand" style="padding:0 0 18px"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span><div><b>sway</b><small>Admin</small></div></div>
+    <h2 style="margin:0 0 4px">Sign in</h2><p class="muted" style="margin:0 0 8px">For the Sway team only.</p>
+    <label class="f">Email</label><input class="field" id="le" type="email" placeholder="you@sway.app">
+    <label class="f">Password</label><input class="field" id="lp" type="password" placeholder="••••••••">
+    <button class="btn pri" id="lb" style="width:100%;justify-content:center;margin-top:20px;height:48px">Sign in</button>
+    <div class="demo">Demo: any email and password open the panel. With Supabase, only accounts with an admin role (Owner, Finance or Moderator) can sign in.</div></div></div>`;
+}
+function wireLogin() { const go = () => { authed = true; render(); }; document.getElementById("lb").addEventListener("click", go); document.getElementById("lp").addEventListener("keydown", e => e.key === "Enter" && go()); }
+
+/* ---------------- overview ---------------- */
+function overview() {
+  const approved = payments.filter(p => p.status === "approved");
+  const week = approved.filter(p => p.when > NOW - 7 * DAY).reduce((a, p) => a + p.amount, 0);
+  const plusN = users.filter(isPlus).length, newWeek = users.filter(u => u.joined > NOW - 7 * DAY).length;
+  const days = Array.from({ length:14 }, (_, i) => { const start = NOW - (13 - i) * DAY;
+    const sum = approved.filter(p => p.when > start - DAY && p.when <= start).reduce((a, p) => a + p.amount, 0) + [900,1500,600,2100,1100,2600,800,3000,1700,2200,1400,3600,2500,0][i];
+    return [new Date(start).toLocaleDateString("en-GB", { day:"numeric", month:"short" }), sum]; });
+  const max = Math.max(...days.map(d => d[1]), 1), mix = { day:0, week:0, month:0 }; approved.forEach(p => mix[p.plan]++);
+  const tot = mix.day + mix.week + mix.month || 1, col = { day:"#14B8A6", week:"#5B4CF0", month:"#F5A524" };
+  const kpi = (ic, c, v, l, d, link) => `<div class="card kpi ${link ? "link" : ""}" ${link ? `data-go="${link}"` : ""}><span class="i" style="background:${c}22;color:${c}">${svg(ic)}</span><div class="v">${v}</div><div class="l">${l}</div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
+  const attention = [
+    ...payments.filter(p => p.status === "pending").slice(0, 3).map(p => [I.pay, "#F5A524", `Receipt from ${U(p.userId).name}`, `${PLANS[p.plan].name} · ${birr(p.amount)} · ${ago(p.when)}`, "payments"]),
+    ...reports.filter(r => r.status === "open").slice(0, 3).map(r => [I.flag, "#E5484D", `Report: ${U(r.reported).name}`, `${r.reason} · ${ago(r.when)}`, "reports"]),
+    ...verifs.filter(v => v.status === "pending").slice(0, 2).map(v => [I.verify, "#5B4CF0", `Verify ${U(v.userId).name}`, `Selfie · ${ago(v.when)}`, "verif"]),
+  ];
+  return `<div class="grid kpis">
+      ${kpi(I.pay, "#F5A524", pend.payments(), "Receipts to check", "Oldest " + ago(Math.min(...payments.filter(p => p.status === "pending").map(p => p.when))), "payments")}
+      ${kpi(I.flag, "#E5484D", pend.reports(), "Open reports", reports.filter(r => r.status === "open" && r.reason.includes("scam")).length + " possible scams", "reports")}
+      ${kpi(I.verify, "#5B4CF0", pend.verif(), "Verifications", "Selfies waiting", "verif")}
+      ${kpi(I.money, "#14B8A6", birr(week), "Revenue · 7 days", approved.filter(p => p.when > NOW - 7 * DAY).length + " approved payments")}
+      ${kpi(I.star, "#7C6CFF", plusN, "Active Tebesa Plus", Math.round(plusN / users.length * 100) + "% of users")}
+      ${kpi(I.users, "#64748B", users.length.toLocaleString(), "Total users", "+" + newWeek + " this week", "users")}
+    </div>
+    <div class="grid" style="grid-template-columns:2fr 1fr;margin-top:16px">
+      <div class="card"><div class="ch"><h3>Revenue · last 14 days</h3><span class="muted small">Approved Telebirr payments</span></div>
+        <div class="bars">${days.map(([l, v]) => `<div class="b" title="${l}: ${birr(v)}"><small>${v ? Math.round(v / 100) / 10 + "k" : ""}</small><i style="height:${Math.max(3, v / max * 100)}%"></i><small>${l.split(" ")[0]}</small></div>`).join("")}</div></div>
+      <div class="card"><div class="ch"><h3>Plan mix</h3></div>
+        <div class="mix">${Object.keys(mix).map(k => `<i style="width:${mix[k] / tot * 100}%;background:${col[k]}"></i>`).join("")}</div>
+        <div class="legend">${Object.keys(mix).map(k => `<div><i style="background:${col[k]}"></i><span style="flex:1">${PLANS[k].name} · ${birr(PLANS[k].price)}</span><b>${mix[k]}</b></div>`).join("")}</div>
+        <div class="muted small" style="margin-top:12px">Weekly passes are the most bought plan.</div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px">
+      <div class="card"><div class="ch"><h3>Needs attention</h3></div>${attention.length ? attention.map(([ic, c, t, s, go]) => `<div class="lrow" style="cursor:pointer" data-go="${go}">
+        <span class="kpi"><span class="i" style="background:${c}22;color:${c};width:34px;height:34px">${svg(ic, 18)}</span></span><div style="flex:1"><b>${esc(t)}</b><div class="muted small">${esc(s)}</div></div>${svg("M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z")}</div>`).join("") : `<div class="empty"><b>All clear</b>Nothing waiting.</div>`}</div>
+      <div class="card"><div class="ch"><h3>Recent admin activity</h3><button class="btn ghost" data-go="audit">View all</button></div>
+        ${audit.slice(0, 5).map(a => `<div class="lrow"><div style="flex:1"><b>${esc(a.what)}</b><div class="muted small">${esc(a.target)}</div></div><div class="small muted" style="text-align:end">${esc(a.who)}<br>${ago(a.when)}</div></div>`).join("")}</div>
+    </div>`;
+}
+function wireOverview() { document.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => { view = el.dataset.go; render(); })); }
+
+/* ---------------- payments ---------------- */
+function payView() {
+  const list = payments.filter(p => filt.payments === "all" || p.status === filt.payments).sort((a, b) => filt.payments === "pending" ? a.when - b.when : b.when - a.when);
+  if (!sel.payments || !list.find(p => p.id === sel.payments)) sel.payments = list[0]?.id || null;
+  const p = payments.find(x => x.id === sel.payments), cnt = s => payments.filter(x => s === "all" || x.status === s).length;
+  const tabs = ["pending","approved","rejected","all"].map(s => `<button class="tab ${filt.payments === s ? "on" : ""}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)} · ${cnt(s)}</button>`).join("");
+  let detail = `<div class="card empty">${svg(I.check, 40)}<b>No receipts here</b>New Telebirr receipts will appear in this queue.</div>`;
+  if (p) {
+    const u = U(p.userId), plan = PLANS[p.plan], expected = settings[p.plan], mismatch = p.amount !== expected;
+    const dup = payments.filter(x => x.ref === p.ref && x.id !== p.id);
+    detail = `<div class="card"><div class="ch"><div class="who" data-user="${u.id}" style="cursor:pointer">${ava(u.seed, 44)}<div><b>${esc(u.name)}, ${u.age}</b><span>${esc(u.telegram)} · ${esc(u.region)}</span></div></div>
+        <span style="flex:1"></span>${statusPill(p.status)}</div>
+      ${p.status === "pending" && mismatch ? `<div class="warn">${svg(I.warn)}<span>Amount on the receipt (${birr(p.amount)}) does not match the ${plan.name} price (${birr(expected)}).</span></div>` : ""}
+      ${p.status === "pending" && dup.length ? `<div class="warn">${svg(I.warn)}<span>Transaction ID ${esc(p.ref)} was already used by ${esc(U(dup[0].userId).name)} (${ago(dup[0].when)}). Possible duplicate receipt.</span></div>` : ""}
+      ${p.status === "pending" && !mismatch && !dup.length ? `<div class="warn good">${svg(I.check)}<span>Amount matches the plan price and the transaction ID is new.</span></div>` : ""}
+      <div class="facts"><div class="fact"><small>Plan</small><b>Tebesa Plus · ${plan.name}</b></div><div class="fact"><small>Expected</small><b>${birr(expected)}</b></div>
+        <div class="fact"><small>On receipt</small><b style="color:${mismatch ? "var(--rose)" : "inherit"}">${birr(p.amount)}</b></div><div class="fact"><small>Transaction ID</small><b>${esc(p.ref)}</b></div>
+        <div class="fact"><small>Submitted</small><b>${ago(p.when)}</b></div><div class="fact"><small>Current plan</small><b>${isPlus(u) ? "Plus until " + date(u.plusUntil) : "Free"}</b></div></div>
+      <div class="receipt" id="zoom"><img src="${p.img}" alt="Receipt"></div>
+      ${p.status === "pending" ? `<div class="acts"><button class="btn ok" id="approve">${svg(I.check, 18)}Approve · turn on Plus</button><button class="btn bad" id="reject">${svg(I.x, 18)}Reject</button>
+        <button class="btn out" data-user="${u.id}">${svg(I.person, 18)}View user</button></div>`
+      : `<div class="warn ${p.status === "approved" ? "good" : ""}" style="margin-top:14px">${svg(p.status === "approved" ? I.check : I.x)}<span>${p.status === "approved" ? "Approved" : "Rejected: " + esc(p.reason)} by ${esc(p.by)}${p.note ? " · “" + esc(p.note) + "”" : ""}</span></div>`}</div>`;
+  }
+  return `<div class="tabs">${tabs}</div><div class="split"><div class="card" style="padding:8px">${list.map(x => { const u = U(x.userId);
+      return `<div class="qitem ${x.id === sel.payments ? "on" : ""}" data-p="${x.id}">${ava(u.seed, 40)}<div class="tx"><b>${esc(u.name)}</b><span>${PLANS[x.plan].name} · ${birr(x.amount)} · ${ago(x.when)}</span></div>
+        ${x.amount !== settings[x.plan] && x.status === "pending" ? `<span class="pill p-bad">${svg(I.warn, 14)}</span>` : statusPill(x.status)}</div>`; }).join("") || `<div class="empty">No receipts.</div>`}</div>${detail}</div>`;
+}
+function wirePay() {
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { filt.payments = b.dataset.f; sel.payments = null; render(); }));
+  document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { sel.payments = b.dataset.p; render(); }));
+  const p = payments.find(x => x.id === sel.payments); if (!p) return; const u = U(p.userId), plan = PLANS[p.plan];
+  document.getElementById("zoom")?.addEventListener("click", () => modal(`<img src="${p.img}" style="width:100%;border-radius:12px"><div class="acts" style="justify-content:flex-end"><button class="btn out" id="mc">Close</button></div>`,
+    (m, close) => m.querySelector("#mc").addEventListener("click", close)));
+  document.getElementById("approve")?.addEventListener("click", () => confirmBox("Approve this payment?",
+    `${u.name} gets Tebesa Plus for ${plan.name}${isPlus(u) ? ", added on top of their current Plus (until " + date(u.plusUntil) + ")" : ""}. They'll get a notification.`, "Approve", "ok", () => {
+      u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + plan.days * DAY;
+      Object.assign(p, { status:"approved", by:ME }); log("Approved payment", `${u.name} · ${plan.name} · ${birr(p.amount)}`);
+      toast(`Approved. Plus active for ${u.name} until ${date(u.plusUntil)}`); sel.payments = null; render(); }));
+  document.getElementById("reject")?.addEventListener("click", () => choose("Reject this receipt?", `${u.name} will be told why, and can upload a new receipt.`,
+    ["Amount doesn't match the plan", "Receipt is unclear or cropped", "Duplicate receipt (already used)", "Payment not received in our account", "Edited or fake receipt", "Other"],
+    "Reject", "bad", (reason, note) => { Object.assign(p, { status:"rejected", reason, note, by:ME }); log("Rejected payment", `${u.name} · ${reason}`); toast("Receipt rejected. " + u.name + " was notified."); sel.payments = null; render(); }));
+}
+
+/* ---------------- reports ---------------- */
+function repView() {
+  const list = reports.filter(r => filt.reports === "all" || r.status === filt.reports).sort((a, b) => b.when - a.when);
+  if (!sel.reports || !list.find(r => r.id === sel.reports)) sel.reports = list[0]?.id || null;
+  const r = reports.find(x => x.id === sel.reports), cnt = s => reports.filter(x => s === "all" || x.status === s).length;
+  const tabs = ["open","resolved","all"].map(s => `<button class="tab ${filt.reports === s ? "on" : ""}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)} · ${cnt(s)}</button>`).join("");
+  let detail = `<div class="card empty">${svg(I.check, 40)}<b>No reports here</b>Reports from users will appear in this queue.</div>`;
+  if (r) {
+    const bad = U(r.reported), by = U(r.reporter), against = reports.filter(x => x.reported === r.reported);
+    detail = `<div class="card"><div class="ch"><span class="pill ${r.reason.includes("scam") ? "p-bad" : "p-pend"}">${esc(r.reason)}</span><span class="muted small">${ago(r.when)}</span><span style="flex:1"></span>${statusPill(r.status)}</div>
+      <div class="pair" style="grid-template-columns:1fr 1fr">
+        <div class="fact" data-user="${bad.id}" style="cursor:pointer"><small>Reported user</small><div class="who" style="margin-top:6px">${ava(bad.seed, 40)}<div><b>${esc(bad.name)}, ${bad.age}</b><span>${statusPill(bad.status)}</span></div></div></div>
+        <div class="fact" data-user="${by.id}" style="cursor:pointer"><small>Reported by</small><div class="who" style="margin-top:6px">${ava(by.seed, 40)}<div><b>${esc(by.name)}</b><span>${esc(by.telegram)}</span></div></div></div></div>
+      ${against.length > 1 ? `<div class="warn" style="margin-top:12px">${svg(I.warn)}<span>${esc(bad.name)} has ${against.length} reports in total (${against.filter(x => x.reason.includes("scam")).length} for scams).</span></div>` : ""}
+      <label class="f">What they said</label><div class="fact" style="font-size:15px">“${esc(r.text)}”</div>
+      ${r.chat.length ? `<label class="f">Chat evidence <small>(shared with the report)</small></label><div style="display:flex;flex-direction:column;gap:6px">${r.chat.map(([uid, t]) =>
+        `<div style="align-self:${uid === r.reported ? "flex-start" : "flex-end"};max-width:80%;padding:9px 13px;border-radius:16px;background:${uid === r.reported ? "var(--chip)" : "#5B4CF0"};color:${uid === r.reported ? "inherit" : "#fff"}">${esc(t)}</div>`).join("")}</div>` : ""}
+      ${r.status === "open" ? `<div class="acts"><button class="btn out" id="dismiss">Dismiss</button><button class="btn out" id="warnU">${svg(I.chat, 18)}Warn</button>
+        <button class="btn bad" id="suspend">Suspend</button><button class="btn bad" id="ban">${svg(I.block, 18)}Ban</button></div>`
+      : `<div class="warn good" style="margin-top:14px">${svg(I.check)}<span>Resolved: ${esc(r.outcome)}${r.note ? " · “" + esc(r.note) + "”" : ""}</span></div>`}</div>`;
+  }
+  return `<div class="tabs">${tabs}</div><div class="split"><div class="card" style="padding:8px">${list.map(x => { const u = U(x.reported);
+      return `<div class="qitem ${x.id === sel.reports ? "on" : ""}" data-r="${x.id}">${ava(u.seed, 40)}<div class="tx"><b>${esc(u.name)}</b><span>${esc(x.reason)} · ${ago(x.when)}</span></div>${statusPill(x.status)}</div>`; }).join("") || `<div class="empty">No reports.</div>`}</div>${detail}</div>`;
+}
+function wireRep() {
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { filt.reports = b.dataset.f; sel.reports = null; render(); }));
+  document.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { sel.reports = b.dataset.r; render(); }));
+  const r = reports.find(x => x.id === sel.reports); if (!r) return; const u = U(r.reported);
+  const resolve = (outcome, note) => {
+    Object.assign(r, { status:"resolved", outcome, note });
+    const what = outcome === "Dismissed" ? "Dismissed report" : outcome === "Warned" ? "Warned user" : outcome === "Banned" ? "Banned user" : "Suspended user";
+    log(what, `${u.name}${outcome.startsWith("Suspended") ? " · " + outcome.replace("Suspended ", "") : ""} (report ${r.id})`);
+    // Other open reports about the same person are closed with the same outcome.
+    reports.filter(x => x.reported === r.reported && x.status === "open").forEach(x => Object.assign(x, { status:"resolved", outcome, note:"Closed with report " + r.id }));
+    toast(`${outcome}: ${u.name}`); sel.reports = null; render();
+  };
+  document.getElementById("dismiss")?.addEventListener("click", () => confirmBox("Dismiss this report?", "No action is taken against " + u.name + ". The reporter is told it was reviewed.", "Dismiss", "out", () => resolve("Dismissed")));
+  document.getElementById("warnU")?.addEventListener("click", () => choose("Send a warning", u.name + " gets an in-app warning about our community rules.",
+    ["Be respectful in messages", "Don't ask for money", "Respect boundaries when meeting", "Use real photos of yourself"], "Send warning", "pri", (c, n) => resolve("Warned", c + (n ? " · " + n : ""))));
+  document.getElementById("suspend")?.addEventListener("click", () => choose("Suspend " + u.name, "They can't use Sway until the suspension ends. Their profile is hidden.",
+    ["1 day", "3 days", "7 days", "30 days"], "Suspend", "bad", (c, n) => { u.status = "suspended"; u.suspendedUntil = Date.now() + parseInt(c) * DAY; resolve("Suspended " + c, n); }));
+  document.getElementById("ban")?.addEventListener("click", () => confirmBox("Ban " + u.name + "?", "Their account is closed, their profile and chats are hidden from everyone, and they can't sign up again with the same Telegram or email.", "Ban", "bad", () => { u.status = "banned"; resolve("Banned"); }));
+}
+
+/* ---------------- verification ---------------- */
+function verView() {
+  const list = verifs.filter(v => v.status === "pending");
+  if (!sel.verif || !list.find(v => v.id === sel.verif)) sel.verif = list[0]?.id || null;
+  const v = verifs.find(x => x.id === sel.verif), done = verifs.filter(x => x.status !== "pending");
+  let detail = `<div class="card empty">${svg(I.verify, 40)}<b>All caught up</b>New selfie verifications will appear here.</div>`;
+  if (v) { const u = U(v.userId);
+    detail = `<div class="card"><div class="ch"><div class="who" data-user="${u.id}" style="cursor:pointer">${ava(u.seed, 44)}<div><b>${esc(u.name)}, ${u.age}</b><span>${esc(u.gender)} · ${esc(u.region)} · joined ${date(u.joined)}</span></div></div><span style="flex:1"></span><span class="muted small">${ago(v.when)}</span></div>
+      <p class="muted" style="margin:0 0 12px">Check that the selfie is the same person as the profile photos, and that they copied the requested pose.</p>
+      <div class="pair"><div class="ph"><canvas data-seed="${u.seed}" data-idx="0"></canvas><span class="lab">Profile photo</span></div>
+        <div class="ph"><canvas data-seed="${v.mismatch ? u.seed + 5 : u.seed}" data-idx="2"></canvas><span class="lab">Selfie · live</span><span class="pose">Requested pose: ${esc(v.pose)}</span></div></div>
+      <div class="acts"><button class="btn ok" id="vok">${svg(I.check, 18)}Approve · add verified badge</button><button class="btn bad" id="vno">${svg(I.x, 18)}Reject</button></div></div>`; }
+  return `<div class="split"><div class="card" style="padding:8px"><div class="muted small" style="padding:8px 10px">Waiting · ${list.length}</div>${list.map(x => { const u = U(x.userId);
+      return `<div class="qitem ${x.id === sel.verif ? "on" : ""}" data-ver="${x.id}">${ava(u.seed, 40)}<div class="tx"><b>${esc(u.name)}</b><span>Selfie · ${ago(x.when)}</span></div></div>`; }).join("") || `<div class="empty">Nothing waiting.</div>`}
+      ${done.length ? `<div class="muted small" style="padding:14px 10px 6px">Reviewed</div>${done.map(x => `<div class="qitem" style="cursor:default">${ava(U(x.userId).seed, 32)}<div class="tx"><b>${esc(U(x.userId).name)}</b><span>${esc(x.reason || "Verified")}</span></div>${statusPill(x.status)}</div>`).join("")}` : ""}</div>${detail}</div>`;
+}
+function wireVer() {
+  document.querySelectorAll("[data-ver]").forEach(b => b.addEventListener("click", () => { sel.verif = b.dataset.ver; render(); }));
+  const v = verifs.find(x => x.id === sel.verif); if (!v) return; const u = U(v.userId);
+  document.getElementById("vok")?.addEventListener("click", () => { v.status = "approved"; u.verified = true; log("Verified user", u.name); toast(u.name + " is now verified ✓"); sel.verif = null; render(); });
+  document.getElementById("vno")?.addEventListener("click", () => choose("Reject verification", u.name + " is told why and can try again.",
+    ["Face doesn't match the profile photos", "Pose wasn't copied", "Photo is blurry or too dark", "Not a live photo (screenshot or photo of a photo)", "Looks under 18"], "Reject", "bad",
+    (reason, note) => { Object.assign(v, { status:"rejected", reason }); log("Rejected verification", `${u.name} · ${reason}`); toast("Verification rejected"); sel.verif = null; render(); }));
+}
+
+/* ---------------- users ---------------- */
+function userView() {
+  const ql = q.toLowerCase();
+  const list = users.filter(u => (!ql || u.name.toLowerCase().includes(ql) || (u.email || "").includes(ql) || u.telegram.includes(ql)) &&
+    ({ all:true, plus:isPlus(u), verified:u.verified, flagged:reports.some(r => r.reported === u.id && r.status === "open"), suspended:u.status !== "active" })[filt.users]);
+  const cnt = f => users.filter(u => ({ all:true, plus:isPlus(u), verified:u.verified, flagged:reports.some(r => r.reported === u.id && r.status === "open"), suspended:u.status !== "active" })[f]).length;
+  return `<div class="tabs">${[["all","All"],["plus","Tebesa Plus"],["verified","Verified"],["flagged","Reported"],["suspended","Suspended / banned"]].map(([f, l]) =>
+      `<button class="tab ${filt.users === f ? "on" : ""}" data-f="${f}">${l} · ${cnt(f)}</button>`).join("")}${q ? `<button class="tab" id="clearq">Search: “${esc(q)}” ✕</button>` : ""}</div>
+    <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>User</th><th>Age</th><th>Location</th><th>Joined</th><th>Plan</th><th>Verified</th><th>Reports</th><th>Status</th></tr></thead>
+    <tbody>${list.map(u => { const rc = reports.filter(r => r.reported === u.id).length;
+      return `<tr class="clk" data-user="${u.id}"><td><div class="who">${ava(u.seed, 36)}<div><b>${esc(u.name)}</b><span>${esc(u.telegram)}${u.email ? " · " + esc(u.email) : ""}</span></div></div></td>
+        <td>${u.age}</td><td>${esc(u.region)}${u.country !== "Ethiopia" ? ", " + esc(u.country) : ""}</td><td>${date(u.joined)}</td>
+        <td>${isPlus(u) ? `<span class="pill p-info">Plus · ${Math.ceil((u.plusUntil - Date.now()) / DAY)}d left</span>` : `<span class="pill p-gray">Free</span>`}</td>
+        <td>${u.verified ? `<span class="pill p-info">${svg(I.verify, 14)} Yes</span>` : `<span class="muted">—</span>`}</td><td>${rc ? `<span class="pill p-bad">${rc}</span>` : `<span class="muted">0</span>`}</td><td>${statusPill(u.status)}</td></tr>`; }).join("")}</tbody></table>
+    ${list.length ? "" : `<div class="empty"><b>No users found</b>Try another search or filter.</div>`}</div>`;
+}
+function wireUsers() {
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { filt.users = b.dataset.f; render(); }));
+  document.getElementById("clearq")?.addEventListener("click", () => { q = ""; render(); });
+}
+function openUser(id) {
+  const u = U(id), pays = payments.filter(p => p.userId === id), reps = reports.filter(r => r.reported === id);
+  const wrap = document.createElement("div");
+  const draw = () => {
+    wrap.innerHTML = `<div class="scrim" id="dscrim"></div><div class="drawer"><div class="dh"><h3>User details</h3><button class="icb" id="dclose">${svg(I.close)}</button></div><div class="db">
+      <div style="display:flex;gap:16px;align-items:center">${ava(u.seed, 84)}<div><div style="font-size:22px;font-weight:700">${esc(u.name)}, ${u.age} ${u.verified ? `<span style="color:#38BDF8">${svg(I.verify, 20)}</span>` : ""}</div>
+        <div class="muted">${esc(u.gender)} · ${esc(u.region)}, ${esc(u.country)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${statusPill(u.status)}${isPlus(u) ? `<span class="pill p-info">Plus until ${date(u.plusUntil)}</span>` : `<span class="pill p-gray">Free</span>`}</div></div></div>
+      <div class="facts"><div class="fact"><small>Telegram</small><b>${esc(u.telegram)}</b></div><div class="fact"><small>Email</small><b>${esc(u.email || "Not added")}</b></div>
+        <div class="fact"><small>Joined</small><b>${date(u.joined)}</b></div><div class="fact"><small>Likes · matches</small><b>${u.likes} · ${u.matches}</b></div></div>
+      ${u.status === "suspended" ? `<div class="warn">${svg(I.warn)}<span>Suspended until ${date(u.suspendedUntil)}</span></div>` : ""}
+      <label class="f">Tebesa Plus</label><div class="acts" style="margin-top:0">
+        <select class="field" id="gdays" style="width:auto"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select>
+        <button class="btn pri" id="grant">Give Plus</button>${isPlus(u) ? `<button class="btn out" id="revoke">Remove Plus</button>` : ""}</div>
+      <label class="f">Account</label><div class="acts" style="margin-top:0">
+        <button class="btn out" id="tver">${svg(I.verify, 18)}${u.verified ? "Remove verified badge" : "Mark as verified"}</button>
+        ${u.status === "active" ? `<button class="btn out" id="susp">Suspend</button><button class="btn bad" id="ban">Ban</button>` : `<button class="btn ok" id="restore">Restore account</button>`}</div>
+      <label class="f">Payments · ${pays.length}</label>${pays.length ? pays.map(p => `<div class="lrow"><div style="flex:1"><b>${PLANS[p.plan].name} · ${birr(p.amount)}</b><div class="muted small">${ago(p.when)} · ${esc(p.ref)}</div></div>${statusPill(p.status)}</div>`).join("") : `<div class="muted small">No payments yet.</div>`}
+      <label class="f">Reports against this user · ${reps.length}</label>${reps.length ? reps.map(r => `<div class="lrow"><div style="flex:1"><b>${esc(r.reason)}</b><div class="muted small">${ago(r.when)} · by ${esc(U(r.reporter).name)}</div></div>${statusPill(r.status)}</div>`).join("") : `<div class="muted small">No reports.</div>`}
+      <label class="f" style="color:var(--rose)">Danger zone</label><button class="btn out" id="del" style="color:var(--rose);border-color:var(--rose)">Delete account permanently</button>
+    </div></div>`;
+    paint();
+    const $ = s => wrap.querySelector(s), close = () => { wrap.remove(); render(); };
+    $("#dscrim").addEventListener("click", close); $("#dclose").addEventListener("click", close);
+    $("#grant").addEventListener("click", () => { const d = +$("#gdays").value; u.plusUntil = Math.max(Date.now(), u.plusUntil || 0) + d * DAY; log("Gave Plus", `${u.name} · ${d} days`); toast(`${u.name} has Plus until ${date(u.plusUntil)}`); draw(); });
+    $("#revoke")?.addEventListener("click", () => confirmBox("Remove Tebesa Plus?", u.name + " goes back to the free plan right away.", "Remove", "bad", () => { u.plusUntil = null; log("Removed Plus", u.name); toast("Plus removed"); draw(); }));
+    $("#tver").addEventListener("click", () => { u.verified = !u.verified; log(u.verified ? "Verified user" : "Removed verified badge", u.name); toast(u.verified ? "Verified ✓" : "Badge removed"); draw(); });
+    $("#susp")?.addEventListener("click", () => choose("Suspend " + u.name, "Their profile is hidden and they can't use Sway until it ends.", ["1 day", "3 days", "7 days", "30 days"], "Suspend", "bad",
+      c => { u.status = "suspended"; u.suspendedUntil = Date.now() + parseInt(c) * DAY; log("Suspended user", `${u.name} · ${c}`); toast("Suspended"); draw(); }, false));
+    $("#ban")?.addEventListener("click", () => confirmBox("Ban " + u.name + "?", "Their account is closed and they can't sign up again with the same Telegram or email.", "Ban", "bad", () => { u.status = "banned"; log("Banned user", u.name); toast("Banned"); draw(); }));
+    $("#restore")?.addEventListener("click", () => { u.status = "active"; u.suspendedUntil = null; log("Restored account", u.name); toast("Account restored"); draw(); });
+    $("#del").addEventListener("click", () => confirmBox("Delete " + u.name + "'s account?", "Their profile, photos, matches and messages are deleted for good. This can't be undone.", "Delete forever", "bad", () => {
+      users.splice(users.indexOf(u), 1); log("Deleted account", u.name); toast("Account deleted"); wrap.remove(); render(); }));
+  };
+  document.body.appendChild(wrap); draw();
+}
+
+/* ---------------- settings ---------------- */
+function setView() {
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(340px,1fr))">
+    <div class="card"><div class="ch"><h3>Tebesa Plus prices</h3><span class="muted small">Birr, one-time</span></div>
+      ${[["day","1 day"],["week","1 week"],["month","1 month"]].map(([k, l]) => `<label class="f">${l}</label><input class="field" type="number" min="1" data-s="${k}" value="${settings[k]}">`).join("")}</div>
+    <div class="card"><div class="ch"><h3>Payment details</h3></div>
+      <label class="f">telebirr number <small>(shown on the payment page)</small></label><input class="field" data-s="telebirr" value="${esc(settings.telebirr)}">
+      <label class="f">Telegram support <small>(for sending receipts)</small></label><input class="field" data-s="telegram" value="${esc(settings.telegram)}"></div>
+    <div class="card"><div class="ch"><h3>Limits & safety</h3></div>
+      <label class="f">Messages before a match, per day <small>(Plus)</small></label><input class="field" type="number" min="0" data-s="preMatch" value="${settings.preMatch}">
+      <label class="f">Likes per day <small>(free users; Plus is unlimited)</small></label><input class="field" type="number" min="1" data-s="freeLikes" value="${settings.freeLikes}">
+      <label class="f">Hide a profile automatically after this many open reports</label><input class="field" type="number" min="1" data-s="autoHide" value="${settings.autoHide}"></div>
+    <div class="card"><div class="ch"><h3>Admin team</h3><button class="btn ghost" id="addAdmin">+ Add</button></div>
+      ${admins.map(a => `<div class="lrow"><span class="ava" style="width:36px;height:36px;display:grid;place-items:center;background:var(--chip);font-weight:700">${esc(a.name[0])}</span><div style="flex:1"><b>${esc(a.name)}</b><div class="muted small">${esc(a.email)}</div></div><span class="pill ${a.role === "Owner" ? "p-info" : "p-gray"}">${esc(a.role)}</span></div>`).join("")}
+      <div class="muted small" style="margin-top:12px;line-height:18px"><b>Owner</b>: everything. <b>Finance</b>: payments and Plus. <b>Moderator</b>: reports, verification and user safety.</div></div>
+  </div><div style="margin-top:16px;display:flex;justify-content:flex-end"><button class="btn pri" id="saveSet">Save changes</button></div>`;
+}
+function wireSet() {
+  document.getElementById("saveSet").addEventListener("click", () => {
+    const changed = [];
+    document.querySelectorAll("[data-s]").forEach(i => { const k = i.dataset.s, v = i.type === "number" ? Math.max(0, +i.value) : i.value.trim(); if (v !== settings[k]) { changed.push(k + ": " + settings[k] + " → " + v); settings[k] = v; } });
+    if (["day","week","month"].some(k => changed.some(c => c.startsWith(k + ":")))) Object.keys(PLANS).forEach(k => PLANS[k].price = settings[k]);
+    if (changed.length) { log("Changed settings", changed.join(", ")); toast("Saved. The app uses the new values right away."); } else toast("Nothing changed");
+    render();
+  });
+  document.getElementById("addAdmin").addEventListener("click", () => {
+    let role = null;
+    modal(`<h3>Add an admin</h3><p>They sign in to this panel with their own account.</p><label class="f">Name</label><input class="field" id="an"><label class="f">Email</label><input class="field" id="ae" type="email">
+      <label class="f">Role</label><div class="opts">${["Finance","Moderator"].map(r => `<div class="opt" data-r="${r}"><i></i>${r}</div>`).join("")}</div>
+      <div class="acts" style="justify-content:flex-end"><button class="btn out" id="mc">Cancel</button><button class="btn pri" id="mo">Add admin</button></div>`, (m, close) => {
+      m.querySelectorAll(".opt").forEach(o => o.addEventListener("click", () => { m.querySelectorAll(".opt").forEach(x => x.classList.remove("on")); o.classList.add("on"); role = o.dataset.r; }));
+      m.querySelector("#mc").addEventListener("click", close);
+      m.querySelector("#mo").addEventListener("click", () => { const n = m.querySelector("#an").value.trim(), e = m.querySelector("#ae").value.trim();
+        if (!n || !e || !role) { toast("Add a name, email and role"); return; } admins.push({ name:n, email:e, role }); log("Added admin", `${n} · ${role}`); close(); toast(n + " added as " + role); render(); });
+    });
+  });
+}
+
+/* ---------------- audit log ---------------- */
+function auditView() {
+  return `<div class="card" style="padding:0;overflow:auto"><div class="ch" style="padding:16px 16px 0"><h3>Every admin action is recorded</h3><button class="btn out" id="csv">${svg(I.dl, 18)}Export CSV</button></div>
+    <table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th></tr></thead><tbody>${audit.map(a => `<tr><td class="muted">${ago(a.when)}</td><td>${esc(a.who)}</td><td><b>${esc(a.what)}</b></td><td>${esc(a.target)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("#csv")) {
+  const rows = [["when","admin","action","details"], ...audit.map(a => [new Date(a.when).toISOString(), a.who, a.what, a.target])];
+  const blob = new Blob([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type:"text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sway-audit-log.csv"; a.click(); } });
+
+render();
+</script>
+</body>
+</html>
