@@ -2,7 +2,7 @@
 
 The desktop website, the team admin panel and the clickable phone preview for the new Tebesa theme and design. Each is a single HTML file that runs in the browser with no build step.
 
-> **Live / demo.** `pc-view/index.html` now talks to Supabase (sign in with an email code or Telegram, same backend as the current Mini App). Add `?demo` to its address for the built-in sample data. Payments are not connected yet (it says so instead of pretending). The other pages are still demo builds.
+> **Live / demo.** `pc-view/index.html` now talks to Supabase (sign in with an email code or Telegram, same backend as the current Mini App). Add `?demo` to its address for the built-in sample data. Payments are not connected yet (it says so instead of pretending). `admin-panel/index.html` is live too (Telegram admin sign-in and the Users list); payments, reports, verification, settings and the audit log say "Not connected yet" because the server has no admin action for them or they are payments. The other pages are still demo builds.
 
 Related repos: `tebesa-last-app` (Android app) and `tebesa-last-bot` (bot, not added yet).
 

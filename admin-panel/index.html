@@ -285,7 +285,7 @@ function render() {
         <div><b>sway</b><small>Admin</small></div></div>
       <nav class="nav">${NAV.map(([id, label, ic, cnt], i) => (i === 1 ? `<div class="sec">Queues</div>` : i === 4 ? `<div class="sec">Manage</div>` : "") +
         `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span>${cnt && pend[cnt]() ? `<span class="ct">${pend[cnt]()}</span>` : ""}</a>`).join("")}</nav>
-      <div class="me"><span class="av">Y</span><div style="flex:1"><b>You</b><span>Owner · demo</span></div><button class="icb" id="logout" title="Sign out">${svg(I.out)}</button></div></aside>
+      <div class="me"><span class="av">Y</span><div style="flex:1"><b>You</b><span>${LIVE_MODE ? "Admin" : "Owner · demo"}</span></div><button class="icb" id="logout" title="Sign out">${svg(I.out)}</button></div></aside>
     <section class="main"><div class="top"><h1>${NAV.find(n => n[0] === view)[1]}</h1>
       <label class="search">${svg(I.search, 18)}<input id="q" placeholder="Search users by name, email or Telegram" value="${esc(q)}"></label>
       <button class="icb" id="theme" title="Dark mode">${svg(I.moon)}</button></div>
@@ -569,7 +569,124 @@ document.addEventListener("click", e => { if (e.target.closest("#csv")) {
   const blob = new Blob([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type:"text/csv" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sway-audit-log.csv"; a.click(); } });
 
-render();
+/* =====================================================================================
+   LIVE MODE (Supabase). Add ?demo to the address for the sample data.
+   What the server offers admins today (rapid-processor, admin_* actions, Telegram admin IDs only):
+   receipts list / approve / reject, give / remove Gold, and the new-users list.
+   Payments and Plus are NOT connected here (owner's rule), and reports, verification, suspend/ban,
+   settings and the audit log have no server action yet. Only sign-in and the Users list are live.
+   ===================================================================================== */
+const LIVE_MODE = !new URLSearchParams(location.search).has("demo");
+const SB_URL = "https://wisemrodjophhzcnkmst.supabase.co";
+const SB_KEY = "sb_publishable_lfGEMbXwTAxXBTATVFnFxA_SItmRBs2";   // public key, same as tebesa-web
+const GATEWAY = SB_URL + "/functions/v1/tebesa-gateway";
+const SESSION_KEY = "tebesa-admin-session", PENDING_KEY = "tebesa-admin-login-pending";
+const LV = { msg: "", code: "", url: "", timer: null, total: 0, today: 0 };
+async function gw(body) {
+  const r = await fetch(GATEWAY, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }, body: JSON.stringify(body) });
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+const getSession = () => { try { const s = localStorage.getItem(SESSION_KEY) || ""; return /^[a-f0-9]{64}$/.test(s) ? s : ""; } catch (e) { return ""; } };
+async function adminCall(api_action, rest = {}) {
+  const r = await gw({ action: "call", session: getSession(), fn: "rapid-processor", api_action, ...rest });
+  if (r.status === 401) { liveOut("Please sign in again."); throw new Error("unauthorized"); }
+  if (r.status === 403) { liveOut("This Telegram account is not a Tebesa admin."); throw new Error("forbidden"); }
+  if (r.status >= 400) throw new Error(r.j.error || "http_" + r.status);
+  return r.j;
+}
+function liveOut(msg) {
+  const s = getSession(); if (s) gw({ action: "session_end", session: s }).catch(() => {});
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  authed = false; LV.msg = msg || ""; LV.code = ""; render();
+}
+async function liveLoadUsers() {
+  const out = await adminCall("admin_new_users", { limit: 200 });
+  LV.total = out.total || 0; LV.today = out.today || 0;
+  users.splice(0, users.length, ...(out.users || []).map((u, i) => ({
+    id: u.id, tgId: u.telegram_id, name: u.name || "?", age: "", gender: u.gender || "", seed: 11 + i * 7, region: u.city || "", country: "Ethiopia",
+    joined: Date.parse(u.at) || Date.now(), plusUntil: null, verified: false, status: "active", email: null,
+    telegram: u.telegram_id && u.telegram_id < 4.5e15 ? "Telegram ID " + u.telegram_id : "Email account", likes: "—", matches: "—" })));
+}
+async function liveEnter() {
+  LV.msg = "Checking admin access…"; render();
+  try { await liveLoadUsers(); } catch (e) { if (!["unauthorized", "forbidden"].includes(e.message)) { LV.msg = "Could not load (" + e.message + ")."; render(); } return; }
+  LV.msg = ""; authed = true; render();
+}
+async function sha256Hex(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+async function tgPoll(verifier, t0) {
+  clearInterval(LV.timer);
+  const token = (await sha256Hex(verifier)).slice(0, 48);
+  LV.code = String(parseInt(token.slice(0, 8), 16) % 10000).padStart(4, "0"); LV.url = `https://t.me/tebesadating_bot/login?startapp=${token}`;
+  const once = async () => {
+    if (Date.now() - t0 > 600000) { clearInterval(LV.timer); LV.code = ""; LV.msg = "Login timed out. Please try again."; try { localStorage.removeItem(PENDING_KEY); } catch (e) {} render(); return; }
+    try {
+      const r = await gw({ action: "login_poll", verifier, device: "admin" });
+      if (r.j.ok && r.j.session) { clearInterval(LV.timer); LV.code = ""; try { localStorage.setItem(SESSION_KEY, r.j.session); localStorage.removeItem(PENDING_KEY); } catch (e) {} liveEnter(); }
+    } catch (e) {}
+  };
+  LV.timer = setInterval(once, 2000); once();
+}
+const notConnected = (title, why) => `<div class="card"><div class="ch"><h3>${esc(title)}</h3><span class="pill p-gray">Not connected yet</span></div>
+  <p class="muted" style="line-height:20px;margin:0">${esc(why)}</p></div>`;
+const NOT_YET = {
+  payments: ["Telebirr receipts", "Receipts are still checked in the current admin. Payments are not moved to the new panel yet (owner's rule), so nothing here can approve or reject a payment."],
+  reports: ["Reports", "Reports are saved by the apps, but the server has no admin action to list or close them yet. Adding one means deploying a new server version, which is on hold while the current app is live."],
+  verif: ["Verification", "Selfie verification does not exist on the server yet."],
+  settings: ["Plans & settings", "Prices, plans and payment details are not changed from here (owner's rule). Limits are fixed in the server for now."],
+  audit: ["Audit log", "The server does not record admin actions yet."],
+};
+function liveInstall() {
+  loginView = function () {
+    return `<div class="login"><div class="box"><div class="brand" style="padding:0 0 18px"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span><div><b>tebesa</b><small>Admin</small></div></div>
+      <h2 style="margin:0 0 4px">Sign in</h2><p class="muted" style="margin:0 0 8px">Sign in with the Telegram account that is set as a Tebesa admin.</p>
+      ${LV.code ? `<p class="muted" style="margin:16px 0 4px">Telegram is open. Type this code on the Tebesa page there:</p><div id="tgCode" style="font-size:40px;font-weight:800;letter-spacing:.3em;text-align:center">${esc(LV.code)}</div>
+        <div class="muted small" style="text-align:center">Waiting for Telegram…</div><button class="btn out" id="lo" style="width:100%;justify-content:center;margin-top:16px">Open Telegram again</button>`
+      : `<button class="btn pri" id="lb" style="width:100%;justify-content:center;margin-top:20px;height:48px">Continue with Telegram</button>`}
+      ${LV.msg ? `<div class="demo">${esc(LV.msg)}</div>` : ""}</div></div>`;
+  };
+  wireLogin = function () {
+    document.getElementById("lb")?.addEventListener("click", async () => {
+      const verifier = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join(""), t0 = Date.now();
+      try { localStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, t: t0 })); } catch (e) {}
+      LV.msg = ""; await tgPoll(verifier, t0); render(); window.open(LV.url, "_blank", "noopener");
+    });
+    document.getElementById("lo")?.addEventListener("click", () => window.open(LV.url, "_blank", "noopener"));
+  };
+  overview = function () {
+    return `<div class="grid kpis">
+      <div class="card kpi link" data-go="users"><span class="i" style="background:#64748B22;color:#64748B">${svg(I.users)}</span><div class="v">${LV.total.toLocaleString()}</div><div class="l">Total users</div><div class="d">+${LV.today} in the last 24 h</div></div></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(340px,1fr));margin-top:16px">${Object.values(NOT_YET).map(([a, b]) => notConnected(a, b)).join("")}</div>`;
+  };
+  payView = () => notConnected(...NOT_YET.payments); repView = () => notConnected(...NOT_YET.reports); verView = () => notConnected(...NOT_YET.verif);
+  setView = () => notConnected(...NOT_YET.settings); auditView = () => notConnected(...NOT_YET.audit);
+  wirePay = wireRep = wireVer = wireSet = () => {};
+  openUser = function (id) {
+    const u = U(id); if (!u) return;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `<div class="scrim" id="dscrim"></div><div class="drawer"><div class="dh"><h3>User details</h3><button class="icb" id="dclose">${svg(I.close)}</button></div><div class="db">
+      <div style="display:flex;gap:16px;align-items:center">${ava(u.seed, 84)}<div><div style="font-size:22px;font-weight:700">${esc(u.name)}</div><div class="muted">${esc([u.gender, u.region].filter(Boolean).join(" · "))}</div></div></div>
+      <div class="facts"><div class="fact"><small>Account</small><b>${esc(u.telegram)}</b></div><div class="fact"><small>Joined</small><b>${date(u.joined)}</b></div></div>
+      ${notConnected("Actions", "Giving or removing Plus, verifying, suspending, banning and deleting are not connected in the new panel yet. Use the current admin for these.")}</div></div>`;
+    document.body.appendChild(wrap); paint();
+    const close = () => wrap.remove(); wrap.querySelector("#dscrim").addEventListener("click", close); wrap.querySelector("#dclose").addEventListener("click", close);
+  };
+  // Only the Users list (All tab) is live: hide the demo-only tabs and columns.
+  const _userView = userView;
+  userView = function () { filt.users = "all"; return _userView().replace(/<button class="tab [^"]*" data-f="(plus|verified|flagged|suspended)">[^<]*<\/button>/g, ""); };
+  // Sign-out ends the server session.
+  const _render = render;
+  render = function () { _render(); document.getElementById("logout")?.addEventListener("click", () => liveOut(""), { once: true }); };
+  // Demo lists must never show in live mode.
+  payments.splice(0); reports.splice(0); verifs.splice(0); audit.splice(0); users.splice(0);
+}
+if (LIVE_MODE) {
+  liveInstall();
+  if (getSession()) liveEnter();
+  else {
+    render();
+    try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); if (p && Date.now() - p.t < 600000) tgPoll(p.verifier, p.t).then(render); } catch (e) {}
+  }
+} else render();
 </script>
 </body>
 </html>
