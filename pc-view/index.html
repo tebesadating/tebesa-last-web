@@ -88,6 +88,7 @@
   .slot { aspect-ratio:.72; border-radius:14px; background:var(--chip); position:relative; overflow:hidden; cursor:pointer; border:2px dashed var(--line); }
   .slot:hover { border-color:color-mix(in srgb, var(--primary) 40%, var(--line)); } .slot.filled { border:0; }
   .slot canvas { width:100%; height:100%; display:block; }
+  img.art { width:100%; height:100%; display:block; object-fit:cover; } .scard img.art { pointer-events:none; } .lcard.blur img.art { filter:blur(18px); transform:scale(1.15); }
   .slot .badge { position:absolute; bottom:6px; inset-inline-end:6px; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:var(--primary); color:#fff; }
   .slot.filled .badge { background:#fff; color:#17162B; }
   .slot .main { position:absolute; top:6px; inset-inline-start:6px; background:rgba(0,0,0,.45); color:#fff; font-size:10px; font-weight:700; padding:3px 7px; border-radius:8px; }
@@ -568,7 +569,7 @@ const AUTO_REPLIES = ["Haha, that's a great opener 😄","Okay you have my atten
    DATA LAYER — every read and write of app data goes through DB. It is in-memory demo data for now.
    To connect Supabase later, replace the bodies of these functions (auth → supabase.auth, tables → from()).
    ====================================================================================================== */
-const DB = (() => {
+const DEMO_DB = (() => {
   const clone = o => JSON.parse(JSON.stringify(o));
   let d;
   function reset() {
@@ -685,6 +686,10 @@ const DB = (() => {
   };
 })();
 
+/* Live mode talks to Supabase (see LIVE_DB at the end). Add ?demo to the address for the built-in sample data. */
+const LIVE_MODE = !new URLSearchParams(location.search).has("demo");
+let DB = DEMO_DB;
+
 /* ============================== helpers ============================== */
 let lang = "en", themePref = "theme_system";
 const $ = s => document.querySelector(s);
@@ -696,7 +701,7 @@ function t(key, ...args) {
 }
 const T = (k, ...a) => esc(t(k, ...a));
 const interestKey = n => "int_" + n.toLowerCase().replace(/[ -]/g, "_");
-const interestLabel = n => t(interestKey(n));
+const interestLabel = n => STRINGS.en[interestKey(n)] ? t(interestKey(n)) : n;   // interests saved by the older apps are shown as written
 let _dn = {};
 function countryName(c) {
   if (!_dn[lang]) { try { _dn[lang] = new Intl.DisplayNames([lang, "en"], { type:"region" }); } catch (e) { _dn[lang] = new Intl.DisplayNames(["en"], { type:"region" }); } }
@@ -713,7 +718,11 @@ function ageOf(o) {
 }
 const placeOf = o => [o.region ? regionLabel(o.region) : null, o.country ? countryName(o.country) : null].filter(Boolean).join(", ");
 const isDark = () => themePref === "theme_dark" || (themePref === "theme_system" && matchMedia("(prefers-color-scheme: dark)").matches);
-const ava = (seed, size, idx = 0) => `<div class="ava" style="width:${size}px;height:${size}px"><canvas data-seed="${seed}" data-idx="${idx}"></canvas></div>`;
+// A picture: generated portrait for a number (demo), real photo for a URL (live).
+const art = (v, idx = 0) => typeof v === "string" && v ? `<img class="art" src="${esc(v)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<canvas data-seed="${typeof v === "number" ? v : 7}" data-idx="${idx}"></canvas>`;
+const pic = (p, i = 0) => art((p.urls && p.urls[i]) || p.seed, i);
+const kmText = p => typeof p.km === "number" ? t("km_away", p.km) : (p.place || "");
+const ava = (seed, size, idx = 0) => `<div class="ava" style="width:${size}px;height:${size}px">${art(seed, idx)}</div>`;
 const sw = on => `<span class="sw ${on ? "on" : ""}"></span>`;
 const bub = (d, col, size = 44) => `<span class="bub" style="width:${size}px;height:${size}px;background:${col}24;color:${col}">${svg(d, Math.round(size * .5))}</span>`;
 const chev = `<span class="ch">${svg(P.chev, 24, "flip")}</span>`;
@@ -779,6 +788,7 @@ function render() {
     case "code": app.innerHTML = vCode(); break;
     case "ob": app.innerHTML = vOb(); break;
     case "deleted": app.innerHTML = vDeleted(); break;
+    case "boot": app.innerHTML = split(`<div class="logotile">${MARK(32)}</div><p class="sub">${esc(S.authMsg || "…")}</p>${S.authMsg ? `<button class="btn" data-act="stage" data-arg="welcome">${T("continue_btn")}</button>` : ""}`, { noLang:true }); break;
     default: app.innerHTML = vShell();
   }
   $("#modal").innerHTML = vModal();
@@ -851,7 +861,7 @@ function vCode() {
     <div class="otp focus"><input id="otpIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-in="otp" value="${esc(S.code)}" aria-label="${T("code_label")}">
       <div class="cells">${Array.from({ length:6 }, (_, i) => `<span class="${i === S.code.length ? "cur" : ""}">${esc(S.code[i] || "")}</span>`).join("")}</div></div>
     <button class="resend ${left ? "" : "on"}" id="resend" data-act="resend">${left ? T("resend_in", String(left).padStart(2, "0")) : T("resend")}</button>
-    <div class="help" style="margin:6px 0 0">${T("demo_code_hint")}</div>
+    ${LIVE_MODE ? (S.authMsg ? `<div class="help bad" style="margin:6px 0 0">${esc(S.authMsg)}</div>` : "") : `<div class="help" style="margin:6px 0 0">${T("demo_code_hint")}</div>`}
     <div style="height:28px"></div><button class="btn" id="authGo" data-act="codeGo" ${S.code.length === 6 ? "" : "disabled"}>${T("continue_btn")}</button>`, { back:"codeBack" });
 }
 setInterval(() => { const r = $("#resend"); if (!r || S.stage !== "code") return; const left = Math.max(0, Math.ceil((S.resendAt - Date.now()) / 1000));
@@ -879,7 +889,7 @@ function profileCard(o, photo, act, big) {
   const count = Math.max(1, o.photos.length), p = Math.min(photo, count - 1), a = ageOf(o), place = placeOf(o);
   const goal = GOALS.find(g => g[0] === o.goal);
   const tags = [goal ? `${goal[1]} ${t(goal[2])}` : null, ...o.interests.map(interestLabel)].filter(Boolean);
-  return `<div class="pcard" data-act="${act}" ${big ? "" : ""}><canvas data-seed="${o.photos[p] ?? 5}" data-idx="${p}"></canvas>
+  return `<div class="pcard" data-act="${act}" ${big ? "" : ""}>${art(o.photos[p] ?? 5, p)}
     <div class="bars">${Array.from({ length:count }, (_, i) => `<span class="${i === p ? "on" : ""}"></span>`).join("")}</div>
     <div class="info"><div class="top"><span class="nm">${esc(o.name.trim() || t("preview_your_name"))}</span>${a > 0 ? `<span class="ag">${a}</span>` : ""}</div>
       ${place ? `<div class="pl">${o.country ? flag(o.country) : ""} ${esc(place)}</div>` : ""}
@@ -902,7 +912,7 @@ function selectBtn(kind, o, act) {
 }
 function photoSlots(list, act) {
   return `<div class="photos">${Array.from({ length:6 }, (_, i) => { const p = list[i];
-    return `<div class="slot ${p != null ? "filled" : ""}" data-act="${act}" data-arg="${i}">${p != null ? `<canvas data-seed="${p}" data-idx="${i}"></canvas>` : ""}
+    return `<div class="slot ${p != null ? "filled" : ""}" data-act="${act}" data-arg="${i}">${p != null ? `${art(p, i)}` : ""}
       <span class="badge">${svg(p != null ? P.close : P.plus, 18)}</span></div>`; }).join("")}</div>`;
 }
 function vOb() {
@@ -915,7 +925,7 @@ function vOb() {
         <input class="field" style="flex:1" data-in="obDate" data-arg="month" inputmode="numeric" maxlength="2" placeholder="${T("mm")}" value="${esc(O.month)}">
         <input class="field" style="flex:1.6" data-in="obDate" data-arg="year" inputmode="numeric" maxlength="4" placeholder="${T("yyyy")}" value="${esc(O.year)}"></div>
         <div class="err" id="ageErr" ${O.year.length === 4 && ageOf(O) < 18 ? "" : "hidden"}>${T("ob_age_error")}</div>`; break;
-    case 2: body = title(t("ob_gender_title"), t("ob_gender_body")) + ["gender_woman","gender_man","gender_nonbinary","gender_describe"]
+    case 2: body = title(t("ob_gender_title"), t("ob_gender_body")) + (LIVE_MODE ? ["gender_woman","gender_man"] : ["gender_woman","gender_man","gender_nonbinary","gender_describe"])
         .map(g => `<button class="pill ${O.gender === g ? "sel" : ""}" data-act="obSet" data-arg="gender:${g}">${T(g)}</button>`).join(""); break;
     case 3: body = title(t("cp_title"), t("cp_body")) + `<div class="label">${T("cp_goals")}</div><div class="goals">` +
         GOALS.map(([code, e, key]) => `<button class="goal ${O.goal === code ? "sel" : ""}" data-act="obSet" data-arg="goal:${code}"><span class="e">${e}</span><span class="t">${T(key)}</span></button>`).join("") +
@@ -1015,8 +1025,8 @@ function vHome() {
       <button class="stat" data-act="go" data-arg="chats"><div class="i" style="background:#14B8A629;color:#14B8A6">${svg(P.chat, 18)}</div><div class="v">${matches}</div><div class="l">${T("home_matches")}</div></button>
       <button class="stat" data-act="go" data-arg="chats"><div class="i" style="background:#F5A52429;color:#F5A524">${svg(P.unread, 18)}</div><div class="v">${unread}</div><div class="l">${T("home_unread")}</div></button></div>
     <div class="sec"><h4>${T("home_top_picks")}</h4><button class="link" data-act="go" data-arg="discover">${T("see_all")}</button></div><div class="secsub">${T("home_top_picks_sub")}</div>
-    <div class="picks">${picks.map(p => `<div class="pick" data-act="openPerson" data-arg="${p.id}"><canvas data-seed="${p.seed}" data-idx="0"></canvas><div class="sh"></div>
-      ${DB.likes().some(x => x.id === p.id) ? `<div class="lk">${svg(P.heart, 15)}</div>` : ""}<div class="nm"><b>${esc(p.name)}, ${p.age}</b><span>${T("km_away", p.km)}</span></div></div>`).join("")}</div>
+    <div class="picks">${picks.map(p => `<div class="pick" data-act="openPerson" data-arg="${p.id}">${pic(p, 0)}<div class="sh"></div>
+      ${DB.likes().some(x => x.id === p.id) ? `<div class="lk">${svg(P.heart, 15)}</div>` : ""}<div class="nm"><b>${esc([p.name, p.age].filter(Boolean).join(", "))}</b><span>${esc(kmText(p))}</span></div></div>`).join("")}</div>
   </div><div>
     <div class="rowcard" data-act="go" data-arg="chats"><div class="i" style="background:color-mix(in srgb, var(--primary) 12%, transparent);color:var(--primary)">${svg(P.chat)}</div>
       <div class="tx"><b>${unread ? T("home_messages_some", unread) : T("home_messages_none")}</b><span>${T("home_messages_body")}</span></div>
@@ -1045,19 +1055,19 @@ function vDiscover() {
 }
 function swipeCard(p, isTop) {
   const ph = isTop ? Math.min(S.deckPhoto, p.photos - 1) : 0;
-  const line = ph === 0 ? `<div class="pl">${svg(P.work, 16)}${esc(p.job)}</div><div class="pl">${svg(P.place, 16)}${T("km_away", p.km)}</div>`
+  const line = ph === 0 ? `<div class="pl">${svg(P.work, 16)}${esc(p.job)}</div><div class="pl">${svg(P.place, 16)}${esc(kmText(p))}</div>`
     : ph === 1 ? `<div class="bio">${esc(p.bio)}</div>` : `<div class="tags">${p.interests.map(n => `<span>${esc(interestLabel(n))}</span>`).join("")}</div>`;
-  return `<div class="scard ${isTop ? "top" : "back"}" ${isTop ? `id="topCard" data-id="${p.id}"` : `id="backCard"`}><canvas data-seed="${p.seed}" data-idx="${ph}"></canvas>
+  return `<div class="scard ${isTop ? "top" : "back"}" ${isTop ? `id="topCard" data-id="${p.id}"` : `id="backCard"`}>${pic(p, ph)}
     <div class="bars">${Array.from({ length:p.photos }, (_, i) => `<span class="${i === ph ? "on" : ""}"></span>`).join("")}</div>
     <span class="stamp like">${T("stamp_like")}</span><span class="stamp pass">${T("stamp_pass")}</span><span class="stamp super">${T("stamp_super")}</span>
-    <div class="info"><div class="top"><span class="nm">${esc(p.name)}</span><span class="ag">${p.age}</span>${p.verified ? `<span class="vf" title="${T("verified")}">${svg(P.verified, 22)}</span>` : ""}
+    <div class="info"><div class="top"><span class="nm">${esc(p.name)}</span><span class="ag">${esc(p.age)}</span>${p.verified ? `<span class="vf" title="${T("verified")}">${svg(P.verified, 22)}</span>` : ""}
       <span class="more" title="${T("more_info")}">${svg(P.info, 20)}</span></div>${line}</div></div>`;
 }
 function personDetails(p) {
   const place = placeOf(p);
-  return `<h3>${esc(p.name)} <span>${p.age}</span>${p.verified ? `<span style="color:#38BDF8;display:flex" title="${T("verified")}">${svg(P.verified, 22)}</span>` : ""}</h3>
-    <div class="facts"><div>${svg(P.work, 18)}${esc(p.job)}</div>${p.school ? `<div>${svg(P.school, 18)}${esc(p.school)}</div>` : ""}
-      <div>${svg(P.place, 18)}${T("km_away", p.km)}${place ? " · " + (p.country ? flag(p.country) + " " : "") + esc(place) : ""}</div>${p.height ? `<div>${svg(P.height, 18)}${T("height_cm", p.height)}</div>` : ""}</div>
+  return `<h3>${esc(p.name)} <span>${esc(p.age)}</span>${p.verified ? `<span style="color:#38BDF8;display:flex" title="${T("verified")}">${svg(P.verified, 22)}</span>` : ""}</h3>
+    <div class="facts">${p.job ? `<div>${svg(P.work, 18)}${esc(p.job)}</div>` : ""}${p.school ? `<div>${svg(P.school, 18)}${esc(p.school)}</div>` : ""}
+      <div>${svg(P.place, 18)}${esc(kmText(p))}${place ? " · " + (p.country ? flag(p.country) + " " : "") + esc(place) : ""}</div>${p.height ? `<div>${svg(P.height, 18)}${T("height_cm", p.height)}</div>` : ""}</div>
     <div class="block"><div class="label">${T("about_name", esc(p.name))}</div><p dir="auto">${esc(p.bio)}</p></div>
     <div class="block"><div class="label">${T("interests")}</div><div class="chips">${p.interests.map(n => `<span class="chip static" style="background:var(--surface)">${esc(interestLabel(n))}</span>`).join("")}</div></div>
     ${p.prompts.map(([q, a]) => `<div class="block surface"><div class="label" dir="auto">${esc(q)}</div><p dir="auto">${esc(a)}</p></div>`).join("")}`;
@@ -1112,8 +1122,8 @@ function vLikes() {
   return `<div class="wrap"><div class="lhead"><div><h1>${T("likes_count", list.length)}</h1><p class="sub" style="margin:4px 0 0">${T(prem ? "likes_sub_plus" : "likes_sub_free")}</p></div>
     ${!prem && list.length ? `<button class="btn prem" style="width:auto" data-act="push" data-arg="plus">${svg(P.eye, 20)} ${T("see_who_likes_you")}</button>` : ""}</div>
     ${list.length ? `<div class="lgrid">${list.map(p => `<div class="lcard ${prem ? "" : "blur"}" data-act="${prem ? "openPerson" : "push"}" data-arg="${prem ? p.id : "plus"}">
-      <canvas data-seed="${p.seed}" data-idx="0"></canvas><div class="sh"></div>${prem ? "" : `<div class="lock">${svg(P.lock, 30)}</div>`}
-      <b>${prem ? esc(p.name) : "•••••"}, ${p.age}</b></div>`).join("")}</div>`
+      ${pic(p, 0)}<div class="sh"></div>${prem ? "" : `<div class="lock">${svg(P.lock, 30)}</div>`}
+      <b>${[prem ? esc(p.name) : "•••••", p.age].filter(Boolean).join(", ")}</b></div>`).join("")}</div>`
     : `<div class="empty"><div class="ic">${svg(P.heart, 46)}</div><h3>${T("likes_empty_title")}</h3><p>${T("likes_empty_body")}</p></div>`}</div>`;
 }
 
@@ -1128,7 +1138,7 @@ function chatRows() {
       <div class="tx"><b>${esc(p.name)}</b><span class="l ${un ? "unread" : ""}" dir="auto">${esc(l.mine ? t("you_prefix", l.text) : l.text)}</span></div>${un ? `<span class="ud"></span>` : ""}</div>`; };
   return `<div class="h">${T("new_matches")}</div><div class="nmrail">
       <div class="nm76" data-act="go" data-arg="likes"><div class="b prem"><div>${svg(P.heart)}<div style="font-weight:700">${DB.likes().length}</div></div></div>${T("tab_likes")}</div>
-      ${fresh.map(m => `<div class="nm76" data-act="openChat" data-arg="${m.id}"><div class="b"><canvas data-seed="${m.p.seed}" data-idx="0"></canvas>${m.isNew ? `<span class="new"></span>` : ""}</div>${esc(m.p.name)}</div>`).join("")}</div>
+      ${fresh.map(m => `<div class="nm76" data-act="openChat" data-arg="${m.id}"><div class="b">${pic(m.p, 0)}${m.isNew ? `<span class="new"></span>` : ""}</div>${esc(m.p.name)}</div>`).join("")}</div>
     <div class="h" style="padding-top:18px">${T("messages")}</div>
     ${convos.length ? convos.map(m => row(m.p)).join("") : `<div class="help" style="padding:6px 18px 12px">${T("no_messages_body")}</div>`}
     ${pre.length ? `<div class="h" style="padding-top:18px">${T("sent_before_match")}</div>${pre.map(p => row(p, true)).join("")}` : ""}`;
@@ -1144,7 +1154,7 @@ function vChat() {
   const msgs = DB.conversation(n), draft = S.drafts[n] || "";
   const items = [["view_profile", P.person, "prof"], ...(msgs.length ? [["delete_chat", P.trash, "del"]] : []), ...(matched ? [["unmatch", P.heart, "unm"]] : []),
     ["block", P.block, "blk"], ["report", P.shield, "rep", true]];
-  const openers = [t("hey_name", p.name), t("opener_hi"), t("opener_interest", interestLabel(p.interests[0])), p.prompts[0] ? t("opener_prompt", p.prompts[0][1]) : null].filter(Boolean);
+  const openers = [t("hey_name", p.name), t("opener_hi"), p.interests[0] ? t("opener_interest", interestLabel(p.interests[0])) : null, p.prompts[0] ? t("opener_prompt", p.prompts[0][1]) : null].filter(Boolean);
   return `<div class="chead"><span class="ring" data-act="openPerson" data-arg="${n}">${ava(p.seed, 40)}</span>
       <div class="who" data-act="openPerson" data-arg="${n}"><b>${esc(p.name)}</b><span>${T(matched ? "active_recently" : "not_matched_status")}</span></div>
       <button class="iconbtn" style="color:#5B4CF0" data-act="report" title="${T("safety_toolkit")}">${svg(P.shield, 22)}</button>
@@ -1202,7 +1212,7 @@ function vMe() {
         <button data-act="push" data-arg="edit"><span class="b p">${svg(P.edit)}</span>${T("edit_profile")}</button>
         <button data-act="push" data-arg="privacy"><span class="b">${svg(P.shield)}</span>${T("safety")}</button></div></div>
     <div><div class="pluscard" data-act="push" data-arg="plus"><h3>tebesa plus${prem ? " ✓ " + T("plus_active") : ""}</h3><p>${T("plus_card_body")}</p><span class="b">${prem ? T("manage") : T("get_plus")}</span></div>
-      <div class="panel"><h4>${T("edit_photos_title")}</h4><div class="mephotos">${me.photos.map((s, i) => `<div class="pick"><canvas data-seed="${s}" data-idx="${i}"></canvas></div>`).join("")}</div></div>
+      <div class="panel"><h4>${T("edit_photos_title")}</h4><div class="mephotos">${me.photos.map((s, i) => `<div class="pick">${art(s, i)}</div>`).join("")}</div></div>
       <div class="panel"><h4>${T("about_name", esc(me.name))}</h4><div class="facts" style="margin:0 0 14px">${me.job ? `<div>${svg(P.work, 18)}${esc(me.job)}</div>` : ""}${me.school ? `<div>${svg(P.school, 18)}${esc(me.school)}</div>` : ""}</div>
         <div class="chips">${goal ? `<span class="chip sel static">${goal[1]} ${T(goal[2])}</span>` : ""}${rel ? `<span class="chip static">${T(rel[1])}</span>` : ""}
         ${me.interests.map(n => `<span class="chip static">${esc(interestLabel(n))}</span>`).join("")}</div></div></div></div></div>`;
@@ -1304,8 +1314,8 @@ function vSub(v) {
     return `<div class="narrow">${bub(P.mail, "#5B4CF0", 56)}<h1 style="margin-top:18px">${T("email_link_title")}</h1><p class="sub">${T("email_link_body")}</p>
       <input class="field" id="lem" type="email" placeholder="name@example.com" data-in="linkEmail" value="${esc(S.emailDraft)}">
       ${S.emailStage === 1 ? `<input class="field" id="lcode" inputmode="numeric" maxlength="6" data-in="linkCode" placeholder="${T("code_label")}" style="margin-top:12px" value="${esc(S.emailCode)}">
-        <div class="help">${T("code_sent_to", esc(S.emailDraft))} · ${T("demo_code_hint")}</div>` : ""}
-      <div class="err" id="lemErr" hidden>${T("email_error")}</div><div style="height:24px"></div>
+        <div class="help">${T("code_sent_to", esc(S.emailDraft))}${LIVE_MODE ? "" : " · " + T("demo_code_hint")}</div>` : ""}
+      <div class="err" id="lemErr" ${S.linkErr ? "" : "hidden"}>${esc(S.linkErr || t("email_error"))}</div><div style="height:24px"></div>
       ${S.emailStage === 1 ? `<button class="btn" id="lgo" data-act="linkConfirm" ${S.emailCode.length === 6 ? "" : "disabled"}>${T("confirm")}</button>`
         : `<button class="btn" id="lgo" data-act="linkSend" ${S.emailDraft ? "" : "disabled"}>${T("send_code")}</button>`}</div>`;
   }
@@ -1390,7 +1400,7 @@ function vModal() {
   if (m.type === "person") { const p = DB.person(m.id); if (!p) return "";
     const swipeable = DB.canSwipe(p.id) && !m.preview;
     return `<div class="scrim" data-act="closeModal"><div class="pmodal" data-act="noop"><button class="iconbtn x" data-act="closeModal">${svg(P.close)}</button>
-      <div class="l"><div class="pcard" data-act="personPhoto" style="cursor:pointer"><canvas data-seed="${p.seed}" data-idx="${m.photo || 0}"></canvas>
+      <div class="l"><div class="pcard" data-act="personPhoto" style="cursor:pointer">${pic(p, m.photo || 0)}
         <div class="bars">${Array.from({ length:p.photos }, (_, i) => `<span class="${i === (m.photo || 0) ? "on" : ""}"></span>`).join("")}</div></div>
         <div class="pacts">${swipeable ? `<button class="ra" style="width:60px;height:60px;color:#64748B" data-act="personSwipe" data-arg="pass" title="${T("pass")}">${svg(P.close, 28)}</button>` : ""}
           <button class="ra" style="width:50px;height:50px;color:#F5A524" data-act="message" data-arg="${p.id}" title="${T("message")}">${svg(P.chat, 22)}</button>
@@ -1651,7 +1661,506 @@ document.addEventListener("drop", e => { const d = e.target.closest && e.target.
   const f = e.dataTransfer.files[0]; if (!f || !f.type.startsWith("image/")) return; const r = new FileReader(); r.onload = () => { S.receipt = r.result; render(); }; r.readAsDataURL(f); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (themePref === "theme_system") render(); });
 let _rt; window.addEventListener("resize", () => { clearTimeout(_rt); _rt = setTimeout(() => paintCanvases(), 150); });
-render();
+/* ======================================================================================================
+   LIVE DATA (Supabase). Same interface as DEMO_DB, so the screens do not change: reads come from a local
+   copy (L), writes go to the server in the background and redraw when the answer arrives.
+   Login: a revocable session from tebesa-gateway (email code, or Telegram with a 4-digit code), exactly like
+   tebesa-web. Every call then goes through tebesa-gateway {action:'call', session, fn, api_action, ...}.
+   Payments and plans are NOT connected in this version (owner's rule).
+   ====================================================================================================== */
+const SB_URL = "https://wisemrodjophhzcnkmst.supabase.co";
+const SB_KEY = "sb_publishable_lfGEMbXwTAxXBTATVFnFxA_SItmRBs2";   // public key, same as tebesa-web
+const SB_HEADERS = { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY };
+const GATEWAY = SB_URL + "/functions/v1/tebesa-gateway";
+const SESSION_KEY = "tebesa-session", PENDING_KEY = "tebesa-login-pending", PREFS_KEY = "tebesa-pc-prefs";
+const TG_BOT = "tebesadating_bot", TG_LOGIN_APP = "login";
+const getSession = () => { try { const s = localStorage.getItem(SESSION_KEY) || ""; return /^[a-f0-9]{64}$/.test(s) ? s : ""; } catch (e) { return ""; } };
+async function post(url, body, ms = 20000, headers = SB_HEADERS) {
+  const ctrl = new AbortController(), killer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { method: "POST", signal: ctrl.signal, headers, body: JSON.stringify(body) });
+    return { status: r.status, ok: r.ok, j: await r.json().catch(() => ({})) };
+  } catch (e) { throw new Error(e && e.name === "AbortError" ? "timeout" : "network_error"); }
+  finally { clearTimeout(killer); }
+}
+async function call(fn, body, ms) {
+  const session = getSession(); if (!session) { liveSignedOut(); throw new Error("unauthorized"); }
+  const { action, ...rest } = body;
+  const r = await post(GATEWAY, { action: "call", session, fn, api_action: action, ...rest }, ms);
+  if (r.status === 401) { liveSignedOut(); throw new Error("unauthorized"); }
+  if (!r.ok) throw new Error(r.j.error || "http_" + r.status);
+  return r.j;
+}
+const appApi = b => call("rapid-processor", b);
+const chatApi = b => call("tebesa-chat", b);
+
+// The database keeps English labels (same values as tebesa-web); the screens use codes.
+const GENDER_DB = { gender_woman: "Woman", gender_man: "Man" };
+const SHOW_DB = { show_women: "Woman", show_men: "Man", show_everyone: "Everyone" };
+const REGION_DB = { addis_ababa: "Addis Ababa", afar: "Afar Region", amhara: "Amhara Region", benishangul_gumuz: "Benishangul-Gumuz Region",
+  central_ethiopia: "Central Ethiopia Regional State", dire_dawa: "Dire Dawa", gambela: "Gambela Region", harari: "Harari Region",
+  oromia: "Oromia Region", sidama: "Sidama Region", somali: "Somali Region", south_ethiopia: "South Ethiopia Regional State",
+  south_west_ethiopia: "South West Ethiopia Peoples' Region", tigray: "Tigray Region" };
+const RELIGION_DB = { ethiopian_orthodox: "Ethiopian Orthodox", protestant: "Protestant", catholic: "Catholic", muslim: "Muslim",
+  seventh_day_adventist: "Seventh-day Adventist", jehovahs_witness: "Jehovah's Witness", other_christian: "Other Christian",
+  traditional: "Traditional/Indigenous belief", none: "No religion", prefer_not_to_say: "Prefer not to say" };
+const codeOf = (map, label) => Object.keys(map).find(k => map[k] === label) || null;
+const enCountry = c => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(c) || c; } catch (e) { return c; } };
+const ERR_TEXT = {
+  name_required: "Your name needs at least 2 letters.", invalid_birthday: "Please check your date of birth.",
+  must_be_18: "You need to be 18 or older.", invalid_gender: "Please choose Woman or Man.", invalid_interest: "Please choose who you want to see.",
+  network_error: "No internet connection. Please try again.", timeout: "Tebesa is slow to answer. Please try again.",
+  rate_limited: "Too many tries. Please wait a minute.", account_restricted: "Your account is restricted. Contact @tebesaadmin.",
+  unauthorized: "Please sign in again.", gold_required: "This is a Tebesa Plus feature.", swipe_limit: "You've used today's free swipes.",
+  upgrade_required: "Match first to keep chatting.", prematch_limit: "You've used today's messages before matching.",
+  blocked: "You can't message this person.", not_matched: "You need to match first.", not_found: "This profile is no longer available.",
+  already_matched: "You already matched. Use Unmatch instead.", too_long: "That message is too long.",
+  email_in_use: "This email already belongs to another Tebesa account.", already_linked: "This account already has a different email.",
+};
+const errText = e => ERR_TEXT[e && e.message] || "Something went wrong (" + ((e && e.message) || e) + "). Please try again.";
+function ago(iso) {
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!(m >= 0)) return ""; if (m < 1) return "now"; if (m < 60) return m + "m";
+  const h = Math.floor(m / 60); return h < 24 ? h + "h" : Math.floor(h / 24) + "d";
+}
+// Redraw unless the person is typing in a form (a redraw would lose what they are doing).
+function softRender() {
+  if (S.stage !== "app" || $("#dialog").innerHTML) return;
+  const a = document.activeElement, id = a && a.id;
+  if (S.view === "edit" || (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && id !== "msgIn")))) return;
+  if (id === "msgIn") S.focus = "msgIn";
+  render();
+}
+
+const L = {
+  me: null, people: {}, deck: [], deckLoaded: false, deckBusy: false, limitMsg: "", swiped: {}, last: null,
+  matchIds: [], threads: {}, msgs: {}, online: {}, likes: { locked: true, count: 0, ids: [] }, notifs: [], notifUnread: 0,
+  premium: false, pending: false, blocked: [], completion: null, email: null, timer: null, chatTimer: null,
+  discovery: { global: false, region: null, maxKm: 80, ageMin: 18, ageMax: 60, showMe: "show_everyone", religions: [], verified: false },
+  privacy: { ghost: false, receipts: true, online: true },
+};
+function loadPrefs() { try { const pr = JSON.parse(localStorage.getItem(PREFS_KEY) || "null"); if (pr) { Object.assign(L.discovery, pr.discovery || {}); Object.assign(L.privacy, pr.privacy || {}); L.email = pr.email || null;
+  if (pr.lang) lang = pr.lang; if (pr.theme) themePref = pr.theme; if (pr.goal) L.goal = pr.goal; if (pr.job) L.job = pr.job; } } catch (e) {} }
+const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ discovery: L.discovery, privacy: { receipts: L.privacy.receipts, online: L.privacy.online },
+  email: L.email, lang, theme: themePref, goal: L.me && L.me.goal, job: L.me && L.me.job })); } catch (e) {} };
+
+// A server profile -> the person shape the screens use.
+function toPerson(pr, likesYou = false) {
+  const [nm, ag] = String(pr.name || "").split(", ");
+  const km = /^(\d+) km away$/.exec(pr.distance || "");
+  const urls = Array.isArray(pr.photos) && pr.photos.length ? pr.photos : pr.image ? [pr.image] : [];
+  const old = L.people[pr.id];
+  const p = { id: pr.id, name: nm || "Tebesa member", age: ag ? +ag : (old ? old.age : ""), job: pr.job || (old ? old.job : ""), school: "",
+    km: km ? +km[1] : null, place: km ? "" : (pr.distance || (old ? old.place : "")), bio: pr.bio ?? (old ? old.bio : ""),
+    interests: pr.interests || (old ? old.interests : []), prompts: [], urls: urls.length ? urls : (old ? old.urls : []),
+    seed: urls[0] || (old && old.seed) || 7, verified: false, height: null, likesYou: likesYou || !!(old && old.likesYou), match: pr.match };
+  p.photos = Math.max(1, p.urls.length);
+  L.people[pr.id] = p;
+  return p;
+}
+
+/* ---- profile ---- */
+function fromServerProfile(pr) {
+  const u = pr.user || {}, d = /^(\d{4})-(\d{2})-(\d{2})/.exec(u.dob || "") || [];
+  const region = codeOf(REGION_DB, u.city);
+  const country = region ? "ET" : (u.city ? (COUNTRIES.find(c => enCountry(c) === u.city) || null) : null);
+  if (pr.interest) L.discovery.showMe = codeOf(SHOW_DB, pr.interest) || L.discovery.showMe;
+  return { name: (u.name || "").slice(0, 24), day: d[3] ? String(+d[3]) : "", month: d[2] ? String(+d[2]) : "", year: d[1] || "",
+    gender: codeOf(GENDER_DB, pr.gender), goal: L.goal || null, religion: codeOf(RELIGION_DB, pr.religion), country, region,
+    photos: (pr.photos || []).filter(x => typeof x === "string" && x), bio: u.bio || "", interests: pr.selectedInterests || [],
+    job: L.job || "", school: u.educationLevel || "" };
+}
+function profileBody(me) {
+  const pad = v => String(v).padStart(2, "0");
+  return { action: "save", profile: { language: lang, gender: GENDER_DB[me.gender] || "", interest: SHOW_DB[L.discovery.showMe] || "Everyone",
+    goal: me.goal || "", religion: RELIGION_DB[me.religion] || "", photos: me.photos.filter(x => typeof x === "string" && x), selectedInterests: me.interests,
+    user: { name: me.name.trim(), dob: `${me.year}-${pad(me.month)}-${pad(me.day)}`,
+      city: me.country === "ET" ? (REGION_DB[me.region] || "") : me.country ? enCountry(me.country) : "",
+      bio: me.bio.trim(), educationLevel: (me.school || "").trim() } } };
+}
+async function liveSave(me) {
+  const out = await appApi(profileBody(me));
+  L.me = { ...me, photos: Array.isArray(out.photos) ? out.photos : me.photos };
+  if (out.completion) L.completion = out.completion;
+  savePrefs();
+}
+// Shrink, upload to storage (tebesa-photos), keep the link; falls back to sending the image inline, like tebesa-web.
+function pickPhoto(cb) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    toast("…");
+    try {
+      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = data; });
+      const sc = Math.min(1, 1000 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      let url = cv.toDataURL("image/jpeg", 0.8);
+      try { const up = await call("tebesa-photos", { action: "upload", image: url }, 90000); if (up && up.url) url = up.url; }
+      catch (e) { if (e.message === "unauthorized") return; console.warn("photo upload failed, sending inline", e); }
+      cb(url);
+    } catch (e) { toast(errText(e)); }
+  };
+  inp.click();
+}
+
+/* ---- loading everything after sign-in ---- */
+function liveFilters() {
+  const s = L.discovery;
+  return { city: s.global || !s.region ? "" : REGION_DB[s.region], religions: s.religions.map(r => RELIGION_DB[r]).filter(Boolean),
+    ageMin: s.ageMin, ageMax: s.ageMax >= 60 ? 99 : s.ageMax };
+}
+async function loadDeck() {
+  if (L.deckBusy) return; L.deckBusy = true;
+  try {
+    const out = await appApi({ action: "discover", filters: liveFilters() });
+    const have = new Set(L.deck);
+    (out.profiles || []).forEach(pr => { const p = toPerson(pr); if (!have.has(p.id) && !L.swiped[p.id]) L.deck.push(p.id); });
+    L.limitMsg = out.limitReached ? ERR_TEXT.swipe_limit : "";
+  } catch (e) { if (e.message !== "unauthorized") toast(errText(e)); }
+  L.deckBusy = false; L.deckLoaded = true; softRender();
+}
+function syncConvos() {
+  Object.entries(L.threads).forEach(([id, th]) => {
+    if (!L.msgs[id] || !L.msgs[id].length) L.msgs[id] = [{ mine: th.lastFromMe, text: th.last, read: !th.unread, stub: true }];
+    else if (th.unread) L.msgs[id].forEach(m => { if (!m.mine) m.read = false; });
+  });
+}
+async function refreshAll() {
+  if (!L.me) return;
+  const [st, ms, ib, nt, lk] = await Promise.allSettled([appApi({ action: "status" }), appApi({ action: "matches" }), chatApi({ action: "inbox" }),
+    appApi({ action: "notifications" }), appApi({ action: "likes" })]);
+  const v = r => r.status === "fulfilled" ? r.value : null;
+  const status = v(st), matches = v(ms), inbox = v(ib), notifs = v(nt), likes = v(lk);
+  if (status) { L.premium = !!status.gold; L.pending = !!status.pending_receipt; L.privacy.ghost = !!status.ghost_mode; L.notifUnread = status.unread || 0; }
+  if (matches) L.matchIds = (matches.matches || []).map(pr => toPerson(pr).id);
+  if (inbox) { L.threads = inbox.threads || {}; Object.values(inbox.peers || {}).forEach(pr => { if (!L.people[pr.id]) toPerson(pr); }); syncConvos(); }
+  if (notifs) { L.notifs = notifs.items || []; L.notifUnread = notifs.unread || 0; }
+  if (likes) L.likes = { locked: !!likes.locked, count: likes.count || 0, ids: likes.locked ? [] : (likes.profiles || []).map(pr => toPerson(pr, true).id) };
+  if (!L.deckLoaded) loadDeck();
+  softRender();
+}
+async function loadBlocked() {
+  try { const out = await chatApi({ action: "blocked" });
+    L.blocked = (out.blocked || []).map(b => { const p = L.people[b.id] || toPerson({ id: b.id, name: b.name, image: b.image }); return p.id; });
+    if (S.view === "blocked") render(); } catch (e) {}
+}
+
+/* ---- the DB interface ---- */
+const LIVE_DB = {
+  reset() {},
+  me: () => L.me,
+  saveMe(p) { L.me = { ...L.me, ...p }; },
+  logout() {},
+  person: id => L.people[id],
+  isMatched: id => L.matchIds.includes(id),
+  deck() {
+    if (!L.deckLoaded && !L.deckBusy && L.me) setTimeout(loadDeck);
+    return L.deck.filter(id => !L.swiped[id] && !L.blocked.includes(id) && !L.matchIds.includes(id)).map(id => L.people[id]).filter(Boolean);
+  },
+  nearbyCount() { return this.deck().length; },
+  canSwipe: id => !!L.people[id] && !L.swiped[id] && !L.matchIds.includes(id) && !L.blocked.includes(id),
+  stars: () => 0,                                   // super likes are not on the server yet
+  lastSwiped: () => L.last,
+  swipe(id, action) {
+    const dir = action === "pass" ? "pass" : "like";
+    L.swiped[id] = dir; L.deck = L.deck.filter(x => x !== id);
+    appApi({ action: "swipe", target: id, dir }).then(out => {
+      L.last = { id, action: dir }; L.likes.ids = L.likes.ids.filter(x => x !== id);
+      if (out.matched) { S.match = id; refreshAll(); }
+      if (L.deck.length < 3 && !L.limitMsg) loadDeck();
+      softRender();
+    }, e => {
+      delete L.swiped[id];
+      if (e.message === "swipe_limit") { L.limitMsg = ERR_TEXT.swipe_limit; } else L.deck.unshift(id);
+      if (e.message !== "unauthorized") toast(errText(e)); softRender();
+    });
+    return { match: false };
+  },
+  rewind() {
+    if (!L.last) return "none"; if (!L.premium) return "upgrade";
+    const id = L.last.id; L.last = null;
+    appApi({ action: "rewind", target: id }).then(out => {
+      delete L.swiped[id]; if (out.profile) { toPerson(out.profile); L.deck = [id, ...L.deck.filter(x => x !== id)]; } render();
+    }, e => toast(errText(e)));
+    return "ok";
+  },
+  likes() {
+    if (!L.likes.locked) return L.likes.ids.filter(id => !L.blocked.includes(id)).map(id => L.people[id]).filter(Boolean);
+    // Free members only learn how many people like them: blurred placeholders.
+    return Array.from({ length: Math.min(L.likes.count, 24) }, (_, i) => ({ id: "locked" + i, name: "", age: "", seed: 11 + i * 13, urls: [], photos: 1 }));
+  },
+  discovery: () => L.discovery,
+  setDiscovery(patch) {
+    const showChanged = patch.showMe && patch.showMe !== L.discovery.showMe;
+    Object.assign(L.discovery, patch); savePrefs();
+    if (showChanged && L.me) liveSave(L.me).catch(e => toast(errText(e)));      // "Show me" is stored on the profile
+    if (["global", "region", "religions", "ageMin", "ageMax", "showMe"].some(k => k in patch)) {
+      clearTimeout(L.filterT); L.filterT = setTimeout(() => { L.deck = []; L.deckLoaded = false; L.limitMsg = ""; softRender(); }, 400);
+    }
+  },
+  notifications: () => L.notifs.map(n => ({ kind: n.type === "like" ? "like" : n.type === "match" ? "match" : n.type === "gold" || n.type === "payment" ? "plus" : "sys",
+    title: n.text || "", body: "", tm: ago(n.at), unread: !n.read })),
+  markNotificationsRead() {
+    if (!L.notifs.some(n => !n.read)) return;
+    L.notifs.forEach(n => n.read = true); L.notifUnread = 0; appApi({ action: "notifications_read" }).catch(() => {});
+  },
+  matches() { return L.matchIds.filter(id => !L.blocked.includes(id) && L.people[id]).map(id => ({ id, isNew: !(L.msgs[id] || []).length, p: L.people[id] })); },
+  conversation: id => L.msgs[id] || [],
+  conversationIds: () => Object.keys(L.msgs).filter(id => L.msgs[id].length && !L.blocked.includes(id) && L.people[id]),
+  unreadCount: () => Object.values(L.threads).filter(t => t.unread).length,
+  openChat(id) {
+    (L.msgs[id] || []).forEach(m => m.read = true);
+    clearInterval(L.chatTimer);
+    const load = async () => {
+      if (S.chatId !== id || S.view !== "chats") { clearInterval(L.chatTimer); return; }
+      try {
+        const out = await chatApi({ action: "history", target: id });
+        const sending = (L.msgs[id] || []).filter(m => m.sending);
+        L.msgs[id] = [...(out.messages || []).map(m => ({ id: m.id, mine: m.from === "me", text: m.text, read: true })), ...sending];
+        L.online[id] = !!(out.peer && out.peer.online);
+        if ((out.messages || []).some(m => m.from === "them" && !m.read) || (L.threads[id] && L.threads[id].unread)) {
+          chatApi({ action: "read", target: id }).catch(() => {}); if (L.threads[id]) L.threads[id].unread = 0;
+        }
+        if (S.chatId === id) softRender();
+      } catch (e) {
+        clearInterval(L.chatTimer);
+        if (["not_matched", "blocked", "not_found"].includes(e.message)) { toast(errText(e)); if (S.chatId === id) { S.chatId = null; render(); } }
+      }
+    };
+    load(); L.chatTimer = setInterval(() => { if (!document.hidden) load(); }, 5000);
+  },
+  preMatchLeft: () => L.premium ? CONFIG.preMatchPerDay : 0,          // the server counts the real number
+  canMessage(id) { return L.matchIds.includes(id) || this.preMatchLeft() > 0; },
+  send(id, text) {
+    text = String(text).trim(); if (!text) return false;
+    if (!L.matchIds.includes(id) && !L.premium) return false;
+    const msg = { mine: true, text, read: true, sending: true };
+    L.msgs[id] = [...(L.msgs[id] || []).filter(m => !m.stub), msg];
+    chatApi({ action: "send", target: id, text }).then(() => {
+      delete msg.sending; L.threads[id] = { ...(L.threads[id] || { unread: 0 }), last: text, lastAt: new Date().toISOString(), lastFromMe: true };
+    }, e => {
+      L.msgs[id] = L.msgs[id].filter(m => m !== msg); S.drafts[id] = S.drafts[id] || text;
+      if (e.message === "upgrade_required" || e.message === "prematch_limit") noMatchDialog(); else toast(errText(e));
+      softRender();
+    });
+    return true;
+  },
+  fakeReply: () => null,
+  deleteChat(id) { delete L.msgs[id]; delete L.threads[id]; chatApi({ action: "clear", target: id }).catch(e => toast(errText(e))); },
+  unmatch(id) {   // same as tebesa-web: my like becomes a pass
+    L.matchIds = L.matchIds.filter(x => x !== id); delete L.msgs[id]; delete L.threads[id];
+    appApi({ action: "swipe", target: id, dir: "pass" }).then(() => refreshAll(), e => toast(errText(e)));
+  },
+  block(id) {
+    if (!L.blocked.includes(id)) L.blocked.push(id);
+    L.matchIds = L.matchIds.filter(x => x !== id); delete L.msgs[id]; delete L.threads[id]; L.deck = L.deck.filter(x => x !== id);
+    chatApi({ action: "block", target: id }).catch(e => { L.blocked = L.blocked.filter(x => x !== id); toast(errText(e)); render(); });
+  },
+  unblock(id) { L.blocked = L.blocked.filter(x => x !== id); chatApi({ action: "unblock", target: id }).then(() => { L.deckLoaded = false; refreshAll(); }, e => toast(errText(e))); },
+  blocked: () => L.blocked.map(id => L.people[id]).filter(Boolean),
+  report(id, reason) { chatApi({ action: "report", target: id, reason: STRINGS.en[reason] || reason }).catch(e => toast(errText(e))); },
+  premium: () => L.premium,
+  pending: () => L.pending,
+  confirmCard() {}, submitReceipt() {},
+  privacy: () => L.privacy,
+  setPrivacy(patch) {
+    if ("ghost" in patch) {
+      appApi({ action: "ghost_mode", on: !!patch.ghost }).then(out => { L.privacy.ghost = !!out.ghost_mode; render(); }, e => toast(errText(e)));
+      return;
+    }
+    Object.assign(L.privacy, patch); savePrefs();     // read receipts / online status: no server setting yet, kept on this device
+  },
+  email: () => L.email,
+  linkEmail(e) { L.email = e; savePrefs(); },
+};
+
+/* ---- sign-in ---- */
+function liveSignedOut(msg) {
+  clearInterval(L.timer); clearInterval(L.chatTimer);
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  L.me = null;
+  if (S.stage === "app" || S.stage === "ob" || S.stage === "boot") { const l = lang; S = freshUi(); lang = l; S.stage = "welcome"; if (msg) toast(msg); render(); }
+}
+async function afterSession() {
+  S.stage = "boot"; S.authMsg = ""; render();
+  let got;
+  try { got = await appApi({ action: "get" }); }
+  catch (e) { if (e.message !== "unauthorized") { S.authMsg = errText(e); render(); } return; }
+  if (got.exists) {
+    L.me = fromServerProfile(got.profile || {}); L.completion = got.completion || null;
+    enterApp(); refreshAll(); loadBlocked();
+    clearInterval(L.timer); L.timer = setInterval(() => { if (!document.hidden && S.stage === "app") refreshAll(); }, 20000);
+  } else {
+    S.ob = { name: "", day: "", month: "", year: "", gender: null, goal: null, religion: null, country: null, region: null, photos: [], bio: "", interests: [] };
+    S.step = 0; S.obPhoto = 0; S.stage = "ob"; S.focus = "obName"; render();
+  }
+}
+function liveBoot() {
+  DB = LIVE_DB; loadPrefs(); liveInstall();
+  if (getSession()) { afterSession(); return; }
+  render();
+  try { const pend = JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); if (pend && Date.now() - pend.t < 600000) { S.stage = "telegram"; tgPoll(pend.verifier, pend.t); render(); } } catch (e) {}
+}
+// Email: Supabase Auth sends a code; tebesa-gateway "email_login" turns it into a Tebesa session. No password is used.
+async function sendEmailCode(email) {
+  const r = await post(SB_URL + "/auth/v1/otp", { email, create_user: true }, 20000, { "Content-Type": "application/json", apikey: SB_KEY });
+  if (r.ok) return "";
+  return r.status === 429 ? "Please wait a minute before asking for a new code." : "Could not send the code. Please check the email address.";
+}
+async function checkEmailCode(email, code) {
+  const r = await post(SB_URL + "/auth/v1/verify", { type: "email", email, token: code }, 20000, { "Content-Type": "application/json", apikey: SB_KEY });
+  return r.ok && r.j.access_token ? r.j.access_token : "";
+}
+// Telegram: the same 4-digit-code login as tebesa-web (Mini App "login" + login_push / login_poll on tebesa-gateway).
+async function sha256Hex(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+function tgStopPoll() { clearInterval(L.loginTimer); L.loginTimer = null; L.loginVerifier = ""; }
+async function tgPoll(verifier, startedAt) {
+  tgStopPoll(); L.loginVerifier = verifier;
+  const token = (await sha256Hex(verifier)).slice(0, 48);
+  S.tgCode = String(parseInt(token.slice(0, 8), 16) % 10000).padStart(4, "0"); S.tgUrl = `https://t.me/${TG_BOT}/${TG_LOGIN_APP}?startapp=${token}`;
+  const once = async () => {
+    if (L.pollBusy || L.loginVerifier !== verifier) return;
+    if (Date.now() - startedAt > 600000) { tgStopPoll(); S.tgCode = ""; S.authMsg = "Login timed out. Please try again."; try { localStorage.removeItem(PENDING_KEY); } catch (e) {} render(); return; }
+    L.pollBusy = true;
+    try {
+      const r = await post(GATEWAY, { action: "login_poll", verifier, device: "web" });
+      if (r.j.ok && r.j.session) {
+        tgStopPoll(); S.tgCode = "";
+        try { localStorage.setItem(SESSION_KEY, r.j.session); localStorage.removeItem(PENDING_KEY); } catch (e) {}
+        afterSession();
+      }
+    } catch (e) {} finally { L.pollBusy = false; }
+  };
+  L.loginTimer = setInterval(once, 2000); once();
+}
+/* ---- onboarding, edit, account ---- */
+// Payments are not connected in this version yet (owner's rule): never pretend a payment went through.
+// Demo-only "Discover is empty" text becomes the server's daily-limit message when there is one.
+// Everything below replaces demo behaviour, so it is switched on only in live mode.
+function liveInstall() {
+  vEmail = function () {
+    return split(`<h1>${T(S.signUp ? "email_signup_title" : "email_signin_title")}</h1><div style="height:24px"></div>
+      <div class="label">${T("email_label")}</div>
+      <div class="ifield">${svg(P.mail, 22)}<input class="field ${S.emailErr ? "bad" : ""}" id="em" type="email" maxlength="80" placeholder="name@example.com" data-in="authEmail" value="${esc(S.email)}" autocomplete="email"></div>
+      <div class="help bad" id="emErr" ${S.emailErr || S.authMsg ? "" : "hidden"}>${esc(S.authMsg || t("email_error"))}</div>
+      <div style="height:28px"></div><button class="btn" id="authGo" data-act="emailGo" ${S.email && !S.busy ? "" : "disabled"}>${S.busy ? "…" : T("continue_btn")}</button>`, { back:"toChoice" });
+  };
+  IN.authEmail = function (v) { S.email = v.trim().slice(0, 80); S.emailErr = false; S.authMsg = ""; $("#authGo").disabled = !S.email; $("#em").classList.remove("bad"); $("#emErr").hidden = true; };
+  ACT.emailGo = async function () {
+    S.emailErr = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email); S.authMsg = "";
+    if (S.emailErr || S.busy) { render(); return; }
+    S.busy = true; render();
+    let msg; try { msg = await sendEmailCode(S.email.toLowerCase()); } catch (e) { msg = errText(e); }
+    S.busy = false;
+    if (msg) { S.authMsg = msg; render(); return; }
+    S.ident = S.email.toLowerCase(); S.code = ""; S.resendAt = Date.now() + 60000; S.stage = "code"; render();
+  };
+  ACT.resend = async function () {
+    if (Date.now() < S.resendAt) return;
+    S.resendAt = Date.now() + 60000;
+    const msg = await sendEmailCode(S.ident).catch(errText);
+    toast(msg || t("code_sent_to", S.ident));
+  };
+  ACT.codeBack = function () { S.stage = "email"; S.authMsg = ""; render(); };
+  ACT.codeGo = async function () {
+    if (S.busy || S.code.length !== 6) return;
+    S.busy = true; S.authMsg = "";
+    try {
+      const token = await checkEmailCode(S.ident, S.code);
+      if (!token) { S.authMsg = "That code is wrong or has expired."; return; }
+      const r = await post(GATEWAY, { action: "email_login", access_token: token, device: "web" });
+      if (!(r.j.ok && r.j.session)) { S.authMsg = "Could not sign in. Please try again."; return; }
+      localStorage.setItem(SESSION_KEY, r.j.session);
+      S.busy = false; afterSession(); return;
+    } catch (e) { S.authMsg = errText(e); }
+    finally { if (S.busy) { S.busy = false; render(); } }
+  };
+  vTelegram = function () {
+    const code = S.tgCode;
+    return split(`<div class="tgicon">${svg(P.send, 28, "flip")}</div><h1>${T("continue_telegram")}</h1>
+      <p class="sub">${code ? "Telegram is open. Type this code on the Tebesa page there:" : "We'll open Tebesa in Telegram. You'll type a short code there to finish signing in."}</p>
+      ${code ? `<div style="font-size:44px;font-weight:800;letter-spacing:.3em;text-align:center;margin:18px 0" id="tgCode">${esc(code)}</div>
+        <div class="help" style="text-align:center">${esc(S.authMsg || "Waiting for Telegram…")}</div>
+        <div style="height:20px"></div><button class="btn-out" data-act="tgOpen">${T("continue_telegram")}</button>`
+      : `${S.authMsg ? `<div class="help bad">${esc(S.authMsg)}</div>` : ""}<div style="height:28px"></div><button class="btn" id="authGo" data-act="tgGo">${T("continue_telegram")}</button>`}`, { back:"tgBack" });
+  };
+  ACT.tgGo = async function () {
+    const verifier = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join(""), t0 = Date.now();
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, t: t0 })); } catch (e) {}
+    S.authMsg = ""; await tgPoll(verifier, t0); render();
+    window.open(S.tgUrl, "_blank", "noopener");
+  };
+  ACT.tgOpen = function () { if (S.tgUrl) window.open(S.tgUrl, "_blank", "noopener"); };
+  ACT.tgBack = function () { tgStopPoll(); S.tgCode = ""; S.authMsg = ""; try { localStorage.removeItem(PENDING_KEY); } catch (e) {} S.stage = "choice"; render(); };
+
+  ACT.obSlot = function (i) { const O = S.ob; i = +i; if (O.photos[i] != null) { O.photos.splice(i, 1); render(); } else pickPhoto(url => { O.photos.push(url); render(); }); };
+  ACT.editSlot = function (i) { const D = S.edit; i = +i; if (D.photos[i] != null) { D.photos.splice(i, 1); render(); } else pickPhoto(url => { D.photos.push(url); render(); }); };
+  ACT.obNext = async function () {
+    if (!obCan() || S.busy) return;
+    if (S.step < STEPS - 1) { S.step++; S.obPhoto = 0; S.focus = S.step === 1 ? "obDay" : S.step === 5 ? "obBio" : null; render(); window.scrollTo(0, 0); return; }
+    // No "show me" step in onboarding: default to the other gender, like tebesa-web.
+    L.discovery.showMe = S.ob.gender === "gender_man" ? "show_women" : "show_men";
+    S.busy = true; const b = $("#obNext"); if (b) { b.disabled = true; b.textContent = "…"; }
+    try { await liveSave({ ...S.ob, job: "", school: "" }); S.busy = false; afterSession(); }
+    catch (e) { S.busy = false; render(); dialog("", t("edit_profile"), errText(e), [[t("done"), () => {}]]); }
+  };
+  ACT.saveEdit = async function () {
+    if (!editCanSave() || S.busy) return;
+    const D = S.edit, me = { ...D, name: D.name.trim(), bio: D.bio.trim(), job: D.job.trim(), school: D.school.trim(), region: D.country === "ET" ? D.region : null };
+    S.busy = true; const b = $("#saveEdit"); if (b) { b.disabled = true; b.textContent = "…"; }
+    try { await liveSave(me); S.busy = false; S.edit = null; back(); }
+    catch (e) { S.busy = false; if (b) { b.disabled = false; b.textContent = t("save"); } dialog("", t("edit_profile"), errText(e), [[t("done"), () => {}]]); }
+  };
+  ACT.linkSend = async function () {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.emailDraft)) { $("#lemErr").hidden = false; return; }
+    S.linkErr = await sendEmailCode(S.emailDraft.toLowerCase()).catch(errText);
+    if (!S.linkErr) { S.emailStage = 1; S.focus = "lcode"; } render();
+  };
+  ACT.linkConfirm = async function () {
+    S.linkErr = "";
+    try {
+      const token = await checkEmailCode(S.emailDraft.toLowerCase(), S.emailCode);
+      if (!token) S.linkErr = "That code is wrong or has expired.";
+      else {
+        const r = await post(GATEWAY, { action: "email_link", access_token: token, session: getSession() });
+        if (r.j.ok) { DB.linkEmail(S.emailDraft.toLowerCase()); S.emailStage = 0; S.emailEditing = false; }
+        else S.linkErr = ERR_TEXT[r.j.error] || "Could not add the email. Please try again.";
+      }
+    } catch (e) { S.linkErr = errText(e); }
+    render();
+  };
+  ACT.logout = function () {
+    const s = getSession();
+    if (s) post(GATEWAY, { action: "session_end", session: s, all: false }).catch(() => {});
+    liveSignedOut();
+  };
+  ACT.deleteGo = function () {
+    dialog(`<div style="color:var(--error)">${svg(P.trash, 34)}</div>`, t("final_title"), t("final_body"),
+      [[t("cancel"), () => {}, "m"], [t("delete_forever"), async () => {
+        try { await appApi({ action: "delete_account", confirm: true, reason: S.deleteReason || "" }); }
+        catch (e) { dialog("", t("delete_account"), errText(e), [[t("done"), () => {}]]); return; }
+        clearInterval(L.timer); clearInterval(L.chatTimer);
+        try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(PREFS_KEY); } catch (e) {}
+        L.me = null; S = freshUi(); S.stage = "deleted"; render();
+      }, "r"]]);
+  };
+  const payNotReady = () => dialog(`<div style="color:var(--primary)">${svg(P.medal, 36)}</div>`, "Tebesa Plus",
+    "Payments in this new version are not connected yet, so nothing was charged or sent. Please pay in the current Tebesa app, or message " + CONFIG.telegram + " on Telegram.",
+    [[t("done"), () => {}]]);
+  ACT.cardDone = payNotReady; ACT.submitReceipt = payNotReady;
+  ACT.push = function (v) { push(v); if (v === "blocked") loadBlocked(); };
+  const _vDiscover = vDiscover;
+  vDiscover = function () {
+    if (L.deckBusy && !DB.deck().length) return `<div class="empty"><p>${T("loading_nearby")}</p></div>`;
+    const h = _vDiscover();
+    return L.limitMsg && !DB.deck().length ? h.replace(T("deck_empty_body"), esc(L.limitMsg)) : h;
+  };
+
+}
+
+if (LIVE_MODE) liveBoot(); else render();
 </script>
 </body>
 </html>
