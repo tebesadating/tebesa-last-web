@@ -1,0 +1,89 @@
+import { FAQ } from "./data";
+
+/* Everything Google and social networks read about each page. */
+
+/** The address the site will live at. Change this one line if the domain is different. */
+export const SITE = "https://tebesadating.com";
+/** Date of the last real content change (shown to Google in the sitemap). */
+export const UPDATED = "2026-12-10";
+
+type Meta = { title: string; description: string; crumb: string; noindex?: boolean };
+
+export const META: Record<string, Meta> = {
+  "/": { crumb: "Home", title: "Tebesa Dating – Ethiopian Dating App | Meet Ethiopian Singles", description: "Meet Ethiopian singles on Tebesa Dating. Discover new people, find meaningful relationships, and connect privately with singles across Ethiopia. Join for free!" },
+  "/ethiopian-dating": { crumb: "Ethiopian dating", title: "Ethiopian Dating Guide: Customs, Family and First Dates", description: "A plain guide to dating in Ethiopia: how couples meet, what family and faith mean, coffee, holidays, and what to know before a first date." },
+  "/meet-ethiopian-singles": { crumb: "Meet Ethiopian singles", title: "Meet Ethiopian Singles Online – Women and Men | Tebesa", description: "How to meet Ethiopian singles online: find people by region, age and religion, write a profile that gets replies, and send a better first message." },
+  "/dating-in-addis-ababa": { crumb: "Dating in Addis Ababa", title: "Dating in Addis Ababa – First Date Ideas and Singles | Tebesa", description: "Meet singles in Addis Ababa on Tebesa, a free Ethiopian dating app. First date ideas from Entoto to Piassa, getting around, and staying safe." },
+  "/safety-and-privacy": { crumb: "Safety and privacy", title: "Safety and Privacy – Private Ethiopian Dating | Tebesa", description: "What other people can and can't see on Tebesa, how to block or report someone, how to spot a dating scam, and how to meet safely in Ethiopia." },
+  "/about-us": { crumb: "About us", title: "About Tebesa Dating – Made for Ethiopian Singles", description: "Tebesa is a dating app for Ethiopian adults, on Android and Telegram. Read why we made it, how it makes money, and how to contact us." },
+  "/how-it-works": { crumb: "How it works", title: "How Tebesa Works – Ethiopian Dating App in 4 Steps", description: "Choose your language, make a profile, swipe and chat. See how Tebesa, the free Ethiopian dating app, works in four steps." },
+  "/plus": { crumb: "Tebesa Plus", title: "Tebesa Plus – Features and Prices in Birr and Dollars", description: "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr or by card in US dollars." },
+  "/help": { crumb: "Help", title: "Help and Questions | Tebesa Dating", description: "Answers about joining Tebesa, matching and chatting, paying with telebirr or card, staying safe, and deleting your account." },
+  "/privacy": { crumb: "Privacy", title: "Privacy | Tebesa Dating", description: "What information Tebesa collects, what other people can see, and how to delete your data.", noindex: true },
+  "/terms": { crumb: "Terms", title: "Terms | Tebesa Dating", description: "The rules for using Tebesa, how Tebesa Plus payments work, and how to leave.", noindex: true },
+  "/join": { crumb: "Join", title: "Join Tebesa Dating Free", description: "Create your free Tebesa account and meet Ethiopian singles.", noindex: true },
+  "/login": { crumb: "Log in", title: "Log In | Tebesa Dating", description: "Log in to Tebesa Dating.", noindex: true },
+};
+export const NOT_FOUND: Meta = { crumb: "Page not found", title: "Page Not Found | Tebesa Dating", description: "This page doesn't exist.", noindex: true };
+
+/** Old addresses → where they live now. A small redirect page is built for each. */
+export const REDIRECTS: Record<string, string> = {
+  "/about": "/about-us", "/safety": "/safety-and-privacy", "/privacy.html": "/privacy", "/am": "/",
+  "/free-dating-site-ethiopia": "/ethiopian-dating", "/ethiopian-dating-site": "/ethiopian-dating", "/ethiopian-dating-app": "/how-it-works", "/habesha-dating": "/ethiopian-dating",
+  "/ethiopian-women-for-marriage": "/meet-ethiopian-singles", "/ethiopian-men-dating": "/meet-ethiopian-singles", "/dating-in-ethiopia-cities": "/meet-ethiopian-singles", "/ethiopian-dating-abroad": "/meet-ethiopian-singles",
+  "/telegram-dating-bot-ethiopia": "/how-it-works", "/online-dating-safety-ethiopia": "/safety-and-privacy",
+};
+
+/** Questions shown at the bottom of pages. Google's structured data is built from the same list, so it always matches the page. */
+export const PAGE_FAQ: Record<string, { q: string; a: string }[]> = {
+  "/": [FAQ[0], FAQ[2], FAQ[4], FAQ[9]],
+  "/ethiopian-dating": [
+    { q: "Do Ethiopians date people from another religion?", a: "Some do, and some families object. It's kinder to ask early than to find out months later." },
+    { q: "What is shimagile?", a: "Shimagile are respected elders. In a traditional engagement, the man's family sends them to ask the woman's family for her hand." },
+    { q: "What does “2 o'clock” mean in Ethiopia?", a: "Often 8 in the morning. Ethiopian time starts counting at sunrise, so there's a six-hour difference." },
+    { q: "Is there a dating app made for Ethiopia?", a: "Yes. Tebesa Dating is made for Ethiopians, and you can use it on Android or inside Telegram." },
+  ],
+  "/meet-ethiopian-singles": [
+    { q: "Is it free to meet Ethiopian singles on Tebesa?", a: "Yes. Making a profile, matching and chatting are free. Tebesa Plus adds extras." },
+    { q: "How can I meet Ethiopian women online?", a: "Make a free profile with a clear photo, choose to see women, and set the age and region. When you both like each other, you can chat." },
+    { q: "How can I meet Ethiopian men online?", a: "It works the same way: choose to see men and like the ones who interest you. You decide who you match with." },
+    { q: "Can I meet Ethiopian singles if I live abroad?", a: "Yes. You can look for people in Ethiopia or anywhere in the world." },
+  ],
+  "/dating-in-addis-ababa": [
+    { q: "Is there a dating app for Addis Ababa?", a: "Yes. Tebesa is a free Ethiopian dating app. Choose Addis Ababa as your region to see people there." },
+    { q: "What is a good first date in Addis Ababa?", a: "Coffee in a busy place such as Piassa or Bole. It's relaxed, public and easy to keep short." },
+    { q: "Do I need to download an app?", a: "No. You can use Tebesa inside Telegram." },
+  ],
+  "/safety-and-privacy": [
+    { q: "Can people find my Telegram account through Tebesa?", a: "Your Telegram username isn't shown to other members. Don't write it in your bio if you want to keep it private." },
+    { q: "How do I delete my account?", a: "Open Settings in the app and choose Delete account." },
+    { q: "How old do I have to be?", a: "At least 18." },
+  ],
+  "/help": FAQ,
+  "/plus": FAQ.filter((f) => f.group === "Payment"),
+};
+
+/** "/plus/" → "/plus" */
+export const clean = (path: string) => path.replace(/\/+$/, "") || "/";
+export const metaFor = (path: string) => META[clean(path)] ?? NOT_FOUND;
+export const urlFor = (path: string) => SITE + (clean(path) === "/" ? "/" : clean(path) + "/");
+
+const ORG = { "@type": "Organization", "@id": SITE + "/#organization", name: "Tebesa Dating", url: SITE + "/", logo: SITE + "/icon-512.png", sameAs: ["https://t.me/tebesadating_bot"] };
+
+export function jsonLd(path: string): object[] {
+  const p = clean(path), m = META[p], url = urlFor(p);
+  if (!m || m.noindex) return [];
+  const out: object[] = p === "/"
+    ? [{ "@context": "https://schema.org", "@graph": [
+        ORG,
+        { "@type": "WebSite", "@id": SITE + "/#website", name: "Tebesa Dating", alternateName: "Tebesa", url, inLanguage: "en", publisher: { "@id": ORG["@id"] } },
+        { "@type": "MobileApplication", name: "Tebesa Dating", operatingSystem: "ANDROID", applicationCategory: "SocialNetworkingApplication", softwareVersion: "1.0.12", downloadUrl: SITE + "/download/tebesa-dating.apk", offers: { "@type": "Offer", price: "0", priceCurrency: "ETB" }, publisher: { "@id": ORG["@id"] } },
+      ] }]
+    : [
+        { "@context": "https://schema.org", "@type": p === "/about-us" ? "AboutPage" : "WebPage", name: m.title, description: m.description, url, inLanguage: "en", dateModified: UPDATED, isPartOf: { "@type": "WebSite", name: "Tebesa Dating", url: SITE + "/" } },
+        { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Tebesa", item: SITE + "/" }, { "@type": "ListItem", position: 2, name: m.crumb, item: url }] },
+      ];
+  const faq = PAGE_FAQ[p];
+  if (faq) out.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
+  return out;
+}
