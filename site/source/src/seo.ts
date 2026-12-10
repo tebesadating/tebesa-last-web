@@ -1,4 +1,5 @@
 import { FAQ } from "./data";
+import { GUIDES } from "./guideData";
 
 /* Everything Google and social networks read about each page. */
 
@@ -19,19 +20,17 @@ export const META: Record<string, Meta> = {
   "/how-it-works": { crumb: "How it works", title: "How Tebesa Works – Ethiopian Dating App in 4 Steps", description: "Choose your language, make a profile, swipe and chat. See how Tebesa, the free Ethiopian dating app, works in four steps." },
   "/plus": { crumb: "Tebesa Plus", title: "Tebesa Plus – Features and Prices in Birr and Dollars", description: "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr or by card in US dollars." },
   "/help": { crumb: "Help", title: "Help and Questions | Tebesa Dating", description: "Answers about joining Tebesa, matching and chatting, paying with telebirr or card, staying safe, and deleting your account." },
-  "/privacy": { crumb: "Privacy", title: "Privacy | Tebesa Dating", description: "What information Tebesa collects, what other people can see, and how to delete your data.", noindex: true },
-  "/terms": { crumb: "Terms", title: "Terms | Tebesa Dating", description: "The rules for using Tebesa, how Tebesa Plus payments work, and how to leave.", noindex: true },
-  "/join": { crumb: "Join", title: "Join Tebesa Dating Free", description: "Create your free Tebesa account and meet Ethiopian singles.", noindex: true },
+  "/privacy": { crumb: "Privacy", title: "Privacy | Tebesa Dating", description: "What information Tebesa collects, what other people can see, and how to delete your data." },
+  "/terms": { crumb: "Terms", title: "Terms | Tebesa Dating", description: "The rules for using Tebesa, how Tebesa Plus payments work, and how to leave." },
+  "/join": { crumb: "Join", title: "Join Tebesa Dating Free", description: "Create your free Tebesa account and meet Ethiopian singles." },
   "/login": { crumb: "Log in", title: "Log In | Tebesa Dating", description: "Log in to Tebesa Dating.", noindex: true },
 };
+for (const g of GUIDES) META["/" + g.slug] = { crumb: g.crumb, title: g.title, description: g.desc };
 export const NOT_FOUND: Meta = { crumb: "Page not found", title: "Page Not Found | Tebesa Dating", description: "This page doesn't exist.", noindex: true };
 
 /** Old addresses → where they live now. A small redirect page is built for each. */
 export const REDIRECTS: Record<string, string> = {
   "/about": "/about-us", "/safety": "/safety-and-privacy", "/privacy.html": "/privacy", "/am": "/",
-  "/free-dating-site-ethiopia": "/ethiopian-dating", "/ethiopian-dating-site": "/ethiopian-dating", "/ethiopian-dating-app": "/how-it-works", "/habesha-dating": "/ethiopian-dating",
-  "/ethiopian-women-for-marriage": "/meet-ethiopian-singles", "/ethiopian-men-dating": "/meet-ethiopian-singles", "/dating-in-ethiopia-cities": "/meet-ethiopian-singles", "/ethiopian-dating-abroad": "/meet-ethiopian-singles",
-  "/telegram-dating-bot-ethiopia": "/how-it-works", "/online-dating-safety-ethiopia": "/safety-and-privacy",
 };
 
 /** Questions shown at the bottom of pages. Google's structured data is built from the same list, so it always matches the page. */
@@ -64,6 +63,8 @@ export const PAGE_FAQ: Record<string, { q: string; a: string }[]> = {
 };
 
 /** "/plus/" → "/plus" */
+for (const g of GUIDES) PAGE_FAQ["/" + g.slug] = g.faqs.map(([q, a]) => ({ q, a }));
+
 export const clean = (path: string) => path.replace(/\/+$/, "") || "/";
 export const metaFor = (path: string) => META[clean(path)] ?? NOT_FOUND;
 export const urlFor = (path: string) => SITE + (clean(path) === "/" ? "/" : clean(path) + "/");

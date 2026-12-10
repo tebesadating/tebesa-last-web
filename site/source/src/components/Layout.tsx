@@ -63,7 +63,7 @@ function Footer() {
       <div className="wrap grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div><p className="flex items-center gap-2.5 font-display text-[30px] font-bold text-white"><Mark size={36} />tebesa</p><p className="mt-4 max-w-[34ch]">Dating for Ethiopians at home and abroad, in six languages.</p><Social /></div>
         {col("Tebesa", [["/join/", "Join"], ["/login/", "Log in"], ["/how-it-works/", "How it works"], ["/plus/", "Tebesa Plus"], ["/about-us/", "About us"]])}
-        {col("Dating", [["/ethiopian-dating/", "Ethiopian dating"], ["/meet-ethiopian-singles/", "Meet Ethiopian singles"], ["/dating-in-addis-ababa/", "Dating in Addis Ababa"]])}
+        {col("Dating", [["/ethiopian-dating/", "Ethiopian dating"], ["/meet-ethiopian-singles/", "Meet Ethiopian singles"], ["/dating-in-addis-ababa/", "Dating in Addis Ababa"], ["/free-dating-site-ethiopia/", "Free dating site"], ["/ethiopian-dating-app/", "Ethiopian dating app"], ["/habesha-dating/", "Habesha dating"], ["/dating-in-ethiopia-cities/", "Dating in other cities"], ["/telegram-dating-bot-ethiopia/", "Telegram dating bot"], ["/ethiopian-dating-abroad/", "Dating abroad"], ["/online-dating-safety-ethiopia/", "Safety tips"]])}
         {col("Help", [["/help/", "Questions"], ["/safety-and-privacy/", "Safety and privacy"], ["/privacy/", "Privacy"], ["/terms/", "Terms"]])}
       </div>
       <div className="wrap flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-[15px]"><p>© {new Date().getFullYear()} Tebesa. For adults 18 and over.</p><a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="hover:text-white">Telegram {TELEGRAM_NAME}</a></div>
