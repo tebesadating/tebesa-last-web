@@ -1260,8 +1260,8 @@ function discoveryControls() {
       <button class="chip ${s.global ? "sel" : ""}" data-act="disc" data-arg="global:1">🌍 ${T("reach_worldwide")}</button></div>
       ${!s.global ? `<button class="select has" style="margin-top:14px" data-act="sheetRegionFilter"><span class="lead ico">${svg(P.place, 22)}</span>
         <span class="val">${esc(s.region ? regionLabel(s.region) : t("all_regions"))}</span><span style="color:var(--muted)">${svg(P.expand)}</span></button>` : ""}</div>
-    <div class="sblock"><div style="display:flex"><span class="t" style="flex:1">${T("max_distance")}</span><span class="h" style="font-size:14px" id="kmLbl">${s.global ? T("global") : T("km", s.maxKm)}</span></div>
-      <input type="range" min="1" max="160" value="${s.maxKm}" data-in="maxKm" ${s.global ? "disabled" : ""} style="margin-top:10px"></div>
+    ${LIVE_MODE ? distanceBlock(s) : `<div class="sblock"><div style="display:flex"><span class="t" style="flex:1">${T("max_distance")}</span><span class="h" style="font-size:14px" id="kmLbl">${s.global ? T("global") : T("km", s.maxKm)}</span></div>
+      <input type="range" min="1" max="160" value="${s.maxKm}" data-in="maxKm" ${s.global ? "disabled" : ""} style="margin-top:10px"></div>`}
     <div class="sblock"><div style="display:flex"><span class="t" style="flex:1">${T("age_range")}</span><span class="h" style="font-size:14px" id="ageLbl">${s.ageMin} – ${s.ageMax}${s.ageMax >= 60 ? "+" : ""}</span></div>
       <div class="dual" dir="ltr"><div class="track"></div><div class="fill" id="ageFill" style="left:${pct(s.ageMin)}%;right:${100 - pct(s.ageMax)}%"></div>
         <input type="range" min="18" max="60" value="${s.ageMin}" data-in="age" data-arg="min"><input type="range" min="18" max="60" value="${s.ageMax}" data-in="age" data-arg="max"></div></div>
@@ -1736,7 +1736,7 @@ const L = {
   me: null, people: {}, deck: [], deckLoaded: false, deckBusy: false, limitMsg: "", swiped: {}, last: null,
   matchIds: [], threads: {}, msgs: {}, online: {}, likes: { locked: true, count: 0, ids: [] }, notifs: [], notifUnread: 0,
   premium: false, pending: false, blocked: [], completion: null, email: null, timer: null, chatTimer: null,
-  discovery: { global: false, region: null, maxKm: 80, ageMin: 18, ageMax: 60, showMe: "show_everyone", religions: [], verified: false },
+  discovery: { global: false, region: null, maxKm: 160, minKm: 0, locOn: false, locAt: 0, ageMin: 18, ageMax: 60, showMe: "show_everyone", religions: [], verified: false },
   privacy: { ghost: false, receipts: true, online: true },
 };
 function loadPrefs() { try { const pr = JSON.parse(localStorage.getItem(PREFS_KEY) || "null"); if (pr) { Object.assign(L.discovery, pr.discovery || {}); Object.assign(L.privacy, pr.privacy || {}); L.email = pr.email || null;
@@ -1847,6 +1847,41 @@ async function loadBlocked() {
     if (S.view === "blocked") render(); } catch (e) {}
 }
 
+/* ---- distance (location) ----
+   The browser's position goes to the new "tebesa-location" function, which keeps only a rounded position (about 1 km).
+   Discover then returns "N km away", and people outside the chosen range are left out here. People who have not
+   shared a location are still shown, with their city. */
+const kmLabel = s => `${s.minKm || 0} – ${s.maxKm >= 160 ? "160+" : s.maxKm} km`;
+function kmOk(p) {
+  const s = L.discovery; if (!s.locOn || typeof p.km !== "number") return true;
+  return p.km >= (s.minKm || 0) && (s.maxKm >= 160 || p.km <= s.maxKm);
+}
+function distanceBlock(s) {
+  return `<div class="sblock"><div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><span class="t">Use my location</span>
+      <div class="h" style="margin-top:2px">Shows how far people are and lets you choose a distance. Only a rough area (about 1 km) is saved, never your exact spot.</div></div>
+      <button class="sw ${s.locOn ? "on" : ""}" data-act="locToggle" aria-label="Use my location"></button></div>
+    ${s.locOn ? `<div style="display:flex;margin-top:14px"><span class="t" style="flex:1">${T("max_distance")}</span><span class="h" style="font-size:14px" id="kmLbl">${kmLabel(s)}</span></div>
+      <input type="range" min="0" max="160" value="${s.minKm || 0}" data-in="minKmL" style="margin-top:10px" aria-label="Minimum distance">
+      <input type="range" min="1" max="160" value="${s.maxKm}" data-in="maxKmL" aria-label="Maximum distance">
+      <div class="h">People who haven't shared their location are still shown, with their city.</div>` : ""}
+    ${L.locMsg ? `<div class="help bad" style="margin-top:8px">${esc(L.locMsg)}</div>` : ""}</div>`;
+}
+function getGps() {
+  return new Promise(res => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 })
+    : res(null));
+}
+async function sendLocation() {
+  const g = await getGps();
+  if (!g) { L.locMsg = "Location is off or not allowed. Allow location for this site in your browser, then try again."; return false; }
+  try {
+    const r = await post(SB_URL + "/functions/v1/tebesa-location", { action: "set", session: getSession(), lat: g.lat, lng: g.lng });
+    if (r.status === 401) { liveSignedOut(); return false; }
+    if (!r.ok) { L.locMsg = r.status === 404 ? "Distance is not switched on on the server yet." : errText(new Error(r.j.error || "http_" + r.status)); return false; }
+    L.locMsg = ""; L.discovery.locAt = Date.now(); savePrefs(); return true;
+  } catch (e) { L.locMsg = errText(e); return false; }
+}
+
 /* ---- the DB interface ---- */
 const LIVE_DB = {
   reset() {},
@@ -1857,7 +1892,7 @@ const LIVE_DB = {
   isMatched: id => L.matchIds.includes(id),
   deck() {
     if (!L.deckLoaded && !L.deckBusy && L.me) setTimeout(loadDeck);
-    return L.deck.filter(id => !L.swiped[id] && !L.blocked.includes(id) && !L.matchIds.includes(id)).map(id => L.people[id]).filter(Boolean);
+    return L.deck.filter(id => !L.swiped[id] && !L.blocked.includes(id) && !L.matchIds.includes(id)).map(id => L.people[id]).filter(p => p && kmOk(p));
   },
   nearbyCount() { return this.deck().length; },
   canSwipe: id => !!L.people[id] && !L.swiped[id] && !L.matchIds.includes(id) && !L.blocked.includes(id),
@@ -1991,6 +2026,8 @@ async function afterSession() {
   if (got.exists) {
     L.me = fromServerProfile(got.profile || {}); L.completion = got.completion || null;
     enterApp(); refreshAll(); loadBlocked();
+    // Location on: refresh the saved (rough) position at most every 6 hours.
+    if (L.discovery.locOn && Date.now() - (L.discovery.locAt || 0) > 6 * 3600_000) sendLocation().then(ok => { if (ok) { L.deck = []; L.deckLoaded = false; softRender(); } });
     clearInterval(L.timer); L.timer = setInterval(() => { if (!document.hidden && S.stage === "app") refreshAll(); }, 20000);
   } else {
     S.ob = { name: "", day: "", month: "", year: "", gender: null, goal: null, religion: null, country: null, region: null, photos: [], bio: "", interests: [] };
@@ -2036,6 +2073,19 @@ async function tgPoll(verifier, startedAt) {
   L.loginTimer = setInterval(once, 2000); once();
 }
 /* ---- onboarding, edit, account ---- */
+ACT.locToggle = async function () {
+  const s = L.discovery;
+  if (!s.locOn) { s.locOn = true; L.locMsg = ""; render(); if (!(await sendLocation())) s.locOn = false; }
+  else { s.locOn = false; s.locAt = 0; L.locMsg = ""; post(SB_URL + "/functions/v1/tebesa-location", { action: "clear", session: getSession() }).catch(() => {}); }
+  L.deck = []; L.deckLoaded = false; savePrefs(); render();
+};
+const kmIn = key => function (v) {
+  const s = L.discovery; s[key] = +v;
+  if ((s.minKm || 0) > s.maxKm) { if (key === "minKm") s.maxKm = s.minKm; else s.minKm = s.maxKm;
+    const els = document.querySelectorAll("[data-in=minKmL],[data-in=maxKmL]"); els[0].value = s.minKm; els[1].value = s.maxKm; }
+  $("#kmLbl").textContent = kmLabel(s); savePrefs();
+};
+IN.minKmL = kmIn("minKm"); IN.maxKmL = kmIn("maxKm");
 // Payments are not connected in this version yet (owner's rule): never pretend a payment went through.
 // Demo-only "Discover is empty" text becomes the server's daily-limit message when there is one.
 // Everything below replaces demo behaviour, so it is switched on only in live mode.
