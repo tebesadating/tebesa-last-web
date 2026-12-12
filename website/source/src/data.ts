@@ -15,10 +15,9 @@ export const SOCIAL = {
 export const BOT = "https://t.me/tebesadating_bot";
 export const BOT_NAME = "@tebesadating_bot";
 /* The app comes from GitHub's APK generator (repo tebesadating/tebesa-last-app, Actions "Build APK").
- * For now: the newest test build (debug-latest), replaced on every build. When the signing key is in the
- * repo secrets, switch to ".../releases/latest/download/tebesa-dating.apk" (newest signed build). */
-export const APK = "https://github.com/tebesadating/tebesa-last-app/releases/download/debug-latest/Tebesa-Last-debug.apk";
-export const APK_INFO = "Android, newest version, about 19 MB";
+ * This address always gives the newest signed build, so nothing here needs changing for a new version. */
+export const APK = "https://github.com/tebesadating/tebesa-last-app/releases/latest/download/tebesa-dating.apk";
+export const APK_INFO = "Android, newest version, about 12 MB";
 
 export const PLANS = [
   { id: "day", name: "1 day", birr: "100 Birr", usd: "$3", usdNote: "One payment. It doesn't renew.", polar: "https://buy.polar.sh/polar_cl_uQ1O6soxsafjzgIDhz1EquPj7JTMPgORRC2RA16EYBQ" },
