@@ -572,16 +572,17 @@ document.addEventListener("click", e => { if (e.target.closest("#csv")) {
 /* =====================================================================================
    LIVE MODE (Supabase). Add ?demo to the address for the sample data.
    What the server offers admins today (rapid-processor, admin_* actions, Telegram admin IDs only):
-   receipts list / approve / reject, give / remove Gold, and the new-users list.
-   Payments and Plus are NOT connected here (owner's rule), and reports, verification, suspend/ban,
-   settings and the audit log have no server action yet. Only sign-in and the Users list are live.
+   receipts list / approve / reject, give / remove Gold, and the new-users list. All of these are live.
+   Reports, verification, suspend/ban, settings and the audit log have no server action yet.
    ===================================================================================== */
 const LIVE_MODE = !new URLSearchParams(location.search).has("demo");
 const SB_URL = "https://wisemrodjophhzcnkmst.supabase.co";
 const SB_KEY = "sb_publishable_lfGEMbXwTAxXBTATVFnFxA_SItmRBs2";   // public key, same as tebesa-web
 const GATEWAY = SB_URL + "/functions/v1/tebesa-gateway";
 const SESSION_KEY = "tebesa-admin-session", PENDING_KEY = "tebesa-admin-login-pending";
-const LV = { msg: "", code: "", url: "", timer: null, total: 0, today: 0 };
+const LV = { msg: "", code: "", url: "", timer: null, total: 0, today: 0,
+  pay: { status: "pending", items: [], counts: { pending: 0, approved: 0, rejected: 0 }, sel: null, loaded: false, busy: false } };
+const PLAN_OF = { daily: "day", weekly: "week", monthly: "month" };
 async function gw(body) {
   const r = await fetch(GATEWAY, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }, body: JSON.stringify(body) });
   return { status: r.status, j: await r.json().catch(() => ({})) };
@@ -609,7 +610,7 @@ async function liveLoadUsers() {
 }
 async function liveEnter() {
   LV.msg = "Checking admin access…"; render();
-  try { await liveLoadUsers(); } catch (e) { if (!["unauthorized", "forbidden"].includes(e.message)) { LV.msg = "Could not load (" + e.message + ")."; render(); } return; }
+  try { await liveLoadUsers(); liveLoadPay(); } catch (e) { if (!["unauthorized", "forbidden"].includes(e.message)) { LV.msg = "Could not load (" + e.message + ")."; render(); } return; }
   LV.msg = ""; authed = true; render();
 }
 async function sha256Hex(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
@@ -629,12 +630,67 @@ async function tgPoll(verifier, t0) {
 const notConnected = (title, why) => `<div class="card"><div class="ch"><h3>${esc(title)}</h3><span class="pill p-gray">Not connected yet</span></div>
   <p class="muted" style="line-height:20px;margin:0">${esc(why)}</p></div>`;
 const NOT_YET = {
-  payments: ["Telebirr receipts", "Receipts are still checked in the current admin. Payments are not moved to the new panel yet (owner's rule), so nothing here can approve or reject a payment."],
   reports: ["Reports", "Reports are saved by the apps, but the server has no admin action to list or close them yet. Adding one means deploying a new server version, which is on hold while the current app is live."],
   verif: ["Verification", "Selfie verification does not exist on the server yet."],
-  settings: ["Plans & settings", "Prices, plans and payment details are not changed from here (owner's rule). Limits are fixed in the server for now."],
+  settings: ["Plans & settings", "Prices are kept in the server's plans table (now 100 / 500 / 1500 Birr). They are not changed from here yet. Limits are fixed in the server for now."],
   audit: ["Audit log", "The server does not record admin actions yet."],
 };
+/* ---- Payments (live): receipts queue + approve / reject, give / remove Plus ---- */
+async function liveLoadPay(status) {
+  const P = LV.pay; if (status) P.status = status;
+  P.busy = true;
+  try {
+    const out = await adminCall("admin_list", { status: P.status });
+    P.items = out.items || []; P.counts = out.counts || P.counts; P.loaded = true;
+    if (!P.items.find(x => String(x.id) === String(P.sel))) P.sel = P.items[0] ? String(P.items[0].id) : null;
+  } catch (e) { if (!["unauthorized", "forbidden"].includes(e.message)) toast("Could not load receipts (" + e.message + ")"); }
+  P.busy = false; if (view === "payments" || view === "overview") render();
+}
+function livePayView() {
+  const P = LV.pay;
+  if (!P.loaded) { if (!P.busy) liveLoadPay(); return `<div class="card empty"><b>Loading receipts…</b></div>`; }
+  const tabs = ["pending", "approved", "rejected"].map(s => `<button class="tab ${P.status === s ? "on" : ""}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)} · ${P.counts[s] ?? 0}</button>`).join("");
+  const x = P.items.find(i => String(i.id) === String(P.sel));
+  const planName = id => (PLANS[PLAN_OF[id]] || { name: id }).name;
+  const who = i => i.telegram_id && i.telegram_id < 4.5e15 ? "Telegram ID " + i.telegram_id : "Email account";
+  let detail = `<div class="card empty">${svg(I.check, 40)}<b>No receipts here</b>New Telebirr and card receipts will appear in this queue.</div>`;
+  if (x) {
+    const when = Date.parse(x.at) || Date.now();
+    detail = `<div class="card"><div class="ch"><div class="who">${ava(7 + (Number(String(x.id).replace(/\D/g, "").slice(-3)) || 1) % 50, 44)}<div><b>${esc(x.name)}</b><span>${esc(who(x))}</span></div></div>
+        <span style="flex:1"></span>${statusPill(P.status)}</div>
+      ${P.status === "pending" ? `<div class="warn">${svg(I.warn)}<span>Check the receipt: Telebirr to ${esc(settings.telebirr)} for ${birr(Number(x.amount) || 0)}, or a card receipt from Polar for ${({ daily: "$3", weekly: "$10", monthly: "$24.80" })[x.plan] || "the plan price"}.</span></div>` : ""}
+      <div class="facts"><div class="fact"><small>Plan</small><b>Tebesa Plus · ${esc(planName(x.plan))}</b></div><div class="fact"><small>Price (Telebirr)</small><b>${birr(Number(x.amount) || 0)}</b></div>
+        <div class="fact"><small>Submitted</small><b>${ago(when)}</b></div>${x.reviewed_at ? `<div class="fact"><small>Reviewed</small><b>${date(Date.parse(x.reviewed_at))}</b></div>` : ""}</div>
+      ${x.receipt_url ? `<div class="receipt" id="zoom"><img src="${esc(x.receipt_url)}" alt="Receipt"></div>` : `<div class="card empty">No picture</div>`}
+      ${P.status === "pending" ? `<div class="acts"><button class="btn ok" id="approve">${svg(I.check, 18)}Approve · turn on Plus</button><button class="btn bad" id="reject">${svg(I.x, 18)}Reject</button></div>`
+        : `<div class="warn ${P.status === "approved" ? "good" : ""}" style="margin-top:14px">${svg(P.status === "approved" ? I.check : I.x)}<span>${P.status === "approved" ? "Approved" : "Rejected" + (x.note ? ": " + esc(x.note) : "")}</span></div>`}</div>`;
+  }
+  return `<div class="tabs">${tabs}<span style="flex:1"></span><button class="btn out" id="payReload">${P.busy ? "Loading…" : "Refresh"}</button></div>
+    <div class="split"><div class="card" style="padding:8px">${P.items.map(i => `<div class="qitem ${String(i.id) === String(P.sel) ? "on" : ""}" data-p="${esc(String(i.id))}">
+      ${ava(7 + (Number(String(i.id).replace(/\D/g, "").slice(-3)) || 1) % 50, 40)}<div class="tx"><b>${esc(i.name)}</b><span>${esc(planName(i.plan))} · ${birr(Number(i.amount) || 0)} · ${ago(Date.parse(i.at) || Date.now())}</span></div>${statusPill(P.status)}</div>`).join("")
+      || `<div class="empty">No receipts.</div>`}</div>${detail}</div>`;
+}
+function liveWirePay() {
+  const P = LV.pay;
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { P.sel = null; P.loaded = false; P.status = b.dataset.f; render(); }));
+  document.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { P.sel = b.dataset.p; render(); }));
+  document.getElementById("payReload")?.addEventListener("click", () => liveLoadPay());
+  const x = P.items.find(i => String(i.id) === String(P.sel)); if (!x) return;
+  document.getElementById("zoom")?.addEventListener("click", () => modal(`<img src="${esc(x.receipt_url)}" style="width:100%;border-radius:12px"><div class="acts" style="justify-content:flex-end"><button class="btn out" id="mc">Close</button></div>`,
+    (m, close) => m.querySelector("#mc").addEventListener("click", close)));
+  const planName = (PLANS[PLAN_OF[x.plan]] || { name: x.plan }).name;
+  document.getElementById("approve")?.addEventListener("click", () => confirmBox("Approve this payment?",
+    `${x.name} gets Tebesa Plus for ${planName} (added on top of any Plus they already have). They'll get a notification.`, "Approve", "ok", async () => {
+      try { const r = await adminCall("admin_approve", { payment: x.id }); toast(`Approved. Plus active for ${x.name} until ${date(Date.parse(r.until))}`); }
+      catch (e) { toast(e.message === "already_processed" ? "Someone already handled this receipt." : "Could not approve (" + e.message + ")"); }
+      liveLoadPay(); }));
+  document.getElementById("reject")?.addEventListener("click", () => choose("Reject this receipt?", `${x.name} will be told why, and can upload a new receipt.`,
+    ["Amount doesn't match the plan", "Receipt is unclear or cropped", "Duplicate receipt (already used)", "Payment not received in our account", "Edited or fake receipt", "Other"],
+    "Reject", "bad", async (reason, note) => {
+      try { await adminCall("admin_reject", { payment: x.id, reason: note ? reason + " - " + note : reason }); toast("Receipt rejected. " + x.name + " was notified."); }
+      catch (e) { toast(e.message === "already_processed" ? "Someone already handled this receipt." : "Could not reject (" + e.message + ")"); }
+      liveLoadPay(); }));
+}
 function liveInstall() {
   loginView = function () {
     return `<div class="login"><div class="box"><div class="brand" style="padding:0 0 18px"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span><div><b>tebesa</b><small>Admin</small></div></div>
@@ -654,21 +710,33 @@ function liveInstall() {
   };
   overview = function () {
     return `<div class="grid kpis">
+      <div class="card kpi link" data-go="payments"><span class="i" style="background:#F5A52422;color:#F5A524">${svg(I.pay)}</span><div class="v">${LV.pay.loaded ? (LV.pay.counts.pending ?? 0) : "…"}</div><div class="l">Receipts to check</div><div class="d">Telebirr and card receipts</div></div>
       <div class="card kpi link" data-go="users"><span class="i" style="background:#64748B22;color:#64748B">${svg(I.users)}</span><div class="v">${LV.total.toLocaleString()}</div><div class="l">Total users</div><div class="d">+${LV.today} in the last 24 h</div></div></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(340px,1fr));margin-top:16px">${Object.values(NOT_YET).map(([a, b]) => notConnected(a, b)).join("")}</div>`;
   };
-  payView = () => notConnected(...NOT_YET.payments); repView = () => notConnected(...NOT_YET.reports); verView = () => notConnected(...NOT_YET.verif);
+  payView = livePayView; repView = () => notConnected(...NOT_YET.reports); verView = () => notConnected(...NOT_YET.verif);
   setView = () => notConnected(...NOT_YET.settings); auditView = () => notConnected(...NOT_YET.audit);
-  wirePay = wireRep = wireVer = wireSet = () => {};
+  wirePay = liveWirePay; wireRep = wireVer = wireSet = () => {};
   openUser = function (id) {
     const u = U(id); if (!u) return;
     const wrap = document.createElement("div");
     wrap.innerHTML = `<div class="scrim" id="dscrim"></div><div class="drawer"><div class="dh"><h3>User details</h3><button class="icb" id="dclose">${svg(I.close)}</button></div><div class="db">
       <div style="display:flex;gap:16px;align-items:center">${ava(u.seed, 84)}<div><div style="font-size:22px;font-weight:700">${esc(u.name)}</div><div class="muted">${esc([u.gender, u.region].filter(Boolean).join(" · "))}</div></div></div>
       <div class="facts"><div class="fact"><small>Account</small><b>${esc(u.telegram)}</b></div><div class="fact"><small>Joined</small><b>${date(u.joined)}</b></div></div>
-      ${notConnected("Actions", "Giving or removing Plus, verifying, suspending, banning and deleting are not connected in the new panel yet. Use the current admin for these.")}</div></div>`;
+      <label class="f">Tebesa Plus</label><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <select class="field" id="gdays" style="width:auto"><option value="1">1 day</option><option value="7">1 week</option><option value="30" selected>1 month</option><option value="90">3 months</option></select>
+        <button class="btn pri" id="grant">Give Plus</button><button class="btn out" id="revoke">Remove Plus</button></div>
+      <div class="muted small" style="margin-top:8px">Use this for payments sent to ${esc(settings.telegram)} on Telegram, or to fix a mistake. The person gets a notification.</div>
+      ${notConnected("Other actions", "Verifying, suspending, banning and deleting are not connected in the new panel yet. Use the current admin for these.")}</div></div>`;
     document.body.appendChild(wrap); paint();
     const close = () => wrap.remove(); wrap.querySelector("#dscrim").addEventListener("click", close); wrap.querySelector("#dclose").addEventListener("click", close);
+    const tg = Number(u.tgId);
+    wrap.querySelector("#grant").addEventListener("click", () => { const d = +wrap.querySelector("#gdays").value;
+      confirmBox("Give Tebesa Plus?", `${u.name} gets ${d} day${d > 1 ? "s" : ""} of Plus, added on top of any Plus they already have.`, "Give Plus", "pri", async () => {
+        try { const r = await adminCall("admin_grant", { telegram_id: tg, days: d }); toast(`${u.name} has Plus until ${date(Date.parse(r.until))}`); }
+        catch (e) { toast("Could not give Plus (" + e.message + ")"); } }); });
+    wrap.querySelector("#revoke").addEventListener("click", () => confirmBox("Remove Tebesa Plus?", u.name + " goes back to the free plan right away.", "Remove", "bad", async () => {
+      try { await adminCall("admin_revoke", { telegram_id: tg }); toast("Plus removed for " + u.name); } catch (e) { toast("Could not remove Plus (" + e.message + ")"); } }));
   };
   // Only the Users list (All tab) is live: hide the demo-only tabs and columns.
   const _userView = userView;
