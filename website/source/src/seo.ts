@@ -78,7 +78,7 @@ export function jsonLd(path: string): object[] {
     ? [{ "@context": "https://schema.org", "@graph": [
         ORG,
         { "@type": "WebSite", "@id": SITE + "/#website", name: "Tebesa Dating", alternateName: "Tebesa", url, inLanguage: locale().code, publisher: { "@id": ORG["@id"] } },
-        { "@type": "MobileApplication", name: "Tebesa Dating", operatingSystem: "ANDROID", applicationCategory: "SocialNetworkingApplication", softwareVersion: "1.0.12", downloadUrl: SITE + "/download/tebesa-dating.apk", offers: { "@type": "Offer", price: "0", priceCurrency: "ETB" }, publisher: { "@id": ORG["@id"] } },
+        { "@type": "MobileApplication", name: "Tebesa Dating", operatingSystem: "ANDROID", applicationCategory: "SocialNetworkingApplication", downloadUrl: "https://github.com/tebesadating/tebesa-last-app/releases/download/debug-latest/Tebesa-Last-debug.apk", offers: { "@type": "Offer", price: "0", priceCurrency: "ETB" }, publisher: { "@id": ORG["@id"] } },
       ] }]
     : [
         { "@context": "https://schema.org", "@type": p === "/about-us" ? "AboutPage" : "WebPage", name: tr(m.title), description: tr(m.description), url, inLanguage: locale().code, dateModified: UPDATED, isPartOf: { "@type": "WebSite", name: "Tebesa Dating", url: SITE + "/" } },

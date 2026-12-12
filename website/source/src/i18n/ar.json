@@ -489,5 +489,6 @@
   "No connection. Check your internet and try again.": "لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.",
   "That code is wrong or has expired.": "الرمز غير صحيح أو انتهت صلاحيته.",
   "We couldn't sign you in. Please try again.": "تعذّر تسجيل دخولك. يرجى المحاولة مرة أخرى.",
-  "Your browser blocked sign-in. Allow site data and try again.": "منع متصفحك تسجيل الدخول. اسمح ببيانات الموقع وحاول مرة أخرى."
+  "Your browser blocked sign-in. Allow site data and try again.": "منع متصفحك تسجيل الدخول. اسمح ببيانات الموقع وحاول مرة أخرى.",
+  "Android, newest version, about 19 MB": "أندرويد، أحدث إصدار، نحو 19 م.ب"
 }
