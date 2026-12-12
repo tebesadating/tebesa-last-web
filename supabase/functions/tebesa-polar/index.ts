@@ -222,6 +222,8 @@ export async function handle(req: Request, e: Env): Promise<Response> {
     // ---- apps: personal checkout link ----
     let body: any; try { body = JSON.parse(raw); } catch { return json({ error: "bad_json" }, 400); }
     if (!body || body.action !== "checkout") return json({ error: "unknown_action" }, 400);
+    // Until the Polar webhook is set up (secret added), the apps keep using card receipts.
+    if (!e.webhookSecret) return json({ error: "not_configured" }, 503);
     const plan = PLAN_ALIAS[String(body.plan ?? "")];
     if (!plan) return json({ error: "bad_plan" }, 400);
     let tid = 0;

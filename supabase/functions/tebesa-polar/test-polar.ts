@@ -120,5 +120,8 @@ ok(r.s === 400, "unknown plan -> 400");
 r = await app({ action: "checkout", plan: "week", initData: "user=%7B%22id%22%3A123%7D&auth_date=1&hash=bad" });
 ok(r.s === 401, "bad Telegram data -> 401");
 
+const env2 = { ...env, webhookSecret: "" };
+const r2 = await handle(new Request("https://x", { method: "POST", body: JSON.stringify({ action: "checkout", plan: "week", session: "c".repeat(64) }) }), env2);
+ok(r2.status === 503, "no webhook secret yet -> no personal links (apps keep using receipts)");
 console.log(fails ? `${fails} FAILED` : "ALL OK");
 process.exit(fails ? 1 : 0);
