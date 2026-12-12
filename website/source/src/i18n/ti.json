@@ -490,5 +490,14 @@
   "That code is wrong or has expired.": "እቲ ኮድ ጌጋ እዩ ወይ ግዚኡ ሓሊፉ እዩ።",
   "We couldn't sign you in. Please try again.": "ከነእትወኩም ኣይከኣልናን። በጃኹም እንደገና ፈትኑ።",
   "Your browser blocked sign-in. Allow site data and try again.": "መርበብ-ሓበሬታኹም ምእታው ከልኪሉ። ሓበሬታ መርበብ ፍቐዱ እሞ እንደገና ፈትኑ።",
-  "Android, newest version, about 12 MB": "Android፣ ሓድሽ ስሪት፣ ኣስታት 12 ሜባ"
+  "Android, newest version, about 12 MB": "Android፣ ሓድሽ ስሪት፣ ኣስታት 12 ሜባ",
+  "Tebesa Plus – Features and Prices in Birr": "Tebesa Plus – ባህርያትን ዋጋታትን ብብር",
+  "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr.": "ዝፈተዉኹም ርኣዩ፣ ቅድሚ ምስምማዕ መልእኽቲ ስደዱ፣ ብTebesa Plus ብብሕትኹም ዳህስሱ። ብብር ብቴሌብር ክፈሉ።",
+  "Pay in Birr with telebirr and upload a screenshot of the receipt in the app. In our Telegram bot you can also pay with Telegram Stars.": "ብብር ብቴሌብር ክፈሉ እሞ ስክሪንሾት ናይቲ ደረሰኝ ኣብ መተግበሪ ኣእትዉ። ኣብ ናይ ቴሌግራም ቦትና ብቴሌግራም ስታርስ ውን ክትከፍሉ ትኽእሉ ኢኹም።",
+  "No. telebirr and Telegram Stars payments are single payments. Buy again to add more days.": "ኣይሕደስን። ክፍሊታት ቴሌብርን ቴሌግራም ስታርስን ሓደ ግዜ ጥራይ እዮም። ተወሳኺ መዓልታት ንምውሳኽ ደጊምኩም ግዝኡ።",
+  "Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt:": "መተግበሪ ምስ ኣእተኹምን ኣካውንት ምስ ፈጠርኩምን ክፈሉ። Plus እንተዘይተኸፊቱ ደረሰኝኩም ስደዱልና፦",
+  "Answers about joining Tebesa, matching and chatting, paying with telebirr, staying safe, and deleting your account.": "ብዛዕባ ምጽንባር Tebesa፣ ምስምማዕን ምዝርራብን፣ ብቴሌብር ምኽፋል፣ ውሕስነትን ኣካውንት ምድምሳስን መልስታት።",
+  "For telebirr, our team looks at the receipt you upload to confirm your payment. Telegram Stars payments are handled by Telegram.": "ንቴሌብር፣ ክፍሊትኩም ንምርግጋጽ ጉጅለና ነቲ ዘእተኹምዎ ደረሰኝ ይርኢ። ክፍሊታት ቴሌግራም ስታርስ ብቴሌግራም ይካየዱ።",
+  "telebirr and Telegram Stars payments are single payments and don't renew. Plus turns on after your payment is confirmed.": "ክፍሊታት ቴሌብርን ቴሌግራም ስታርስን ሓደ ግዜ ጥራይ እዮም፣ ኣይሕደሱን። ክፍሊትኩም ምስ ተረጋገጸ Plus ይኽፈት።",
+  "You can delete your account at any time in Settings.": "ኣካውንትኩም ኣብ ዝኾነ ግዜ ኣብ ቅጥዕታት ክትድምስስዎ ትኽእሉ ኢኹም።"
 }

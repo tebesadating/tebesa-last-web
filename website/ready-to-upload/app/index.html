@@ -629,6 +629,9 @@ Object.assign(STRINGS.ar, {"pay_card_step2_live": "ارفع إيصال البط�
 Object.assign(STRINGS.ti, {"pay_card_step2_live": "ደረሰኝ ካርድኩም ኣእትዉ", "pay_card_step2_live_body": "ድሕሪ ምኽፋልኩም፣ ስክሪንሾት ናይ ምርግጋጽ ክፍሊት (ወይ Polar ብኢመይል ዝሰደደልኩም ደረሰኝ) ወሲድኩም ኣብዚ ኣእትዉ። ኣረጋጊጽና Tebesa Plus ክንከፍት ኢና።", "pay_bad_image": "እዚ ስእሊ ክጥቀመሉ ኣይከኣልን። በጃኹም ስክሪንሾት ምረጹ።"});
 Object.assign(STRINGS.om, {"pay_card_step2_live": "Nagahee kaardii kee ol fe'i", "pay_card_step2_live_body": "Erga kaffaltee booda, mirkaneessa kaffaltii (ykn nagahee Polar imeeliin siif erge) suuraa iskiriinii kaasii as ol fe'i. Ni mirkaneessinaa Tebesa Plus siif banna.", "pay_bad_image": "Suuraa kana fayyadamuun hin danda'amu. Maaloo suuraa iskiriinii filadhu."});
 Object.assign(STRINGS.so, {"pay_card_step2_live": "Soo geli rasiidka kaarka", "pay_card_step2_live_body": "Markaad bixiso kadib, sawir ka qaad xaqiijinta lacag-bixinta (ama rasiidka Polar iimaylka kuugu soo diro) oo halkan soo geli. Waan hubin doonnaa oo Tebesa Plus ayaan kuu shidi doonnaa.", "pay_bad_image": "Sawirkan lama isticmaali karo. Fadlan dooro sawir shaashad."});
+// Card payments (Polar, US dollars) are off: Polar doesn't accept dating apps (account review 2026-12-12).
+// Set to true to show the card tab and dollar prices again.
+const CARD_PAYMENTS = false;
 const CONFIG = { telebirr:"0981151541", telegram:"@tebesaadmin", preMatchPerDay:3, superLikes:3, verifyDemoMs:8000 };
 
 /* ============================== constants (same as the app's data/ProfileOptions.kt) ============================== */
@@ -1523,14 +1526,14 @@ function vPlus() {
     <div>${prem ? `<div class="pendbox">${svg(P.ok, 28)}<div><b>${T("plus_active_title")}</b><div style="font-size:13px;opacity:.85">${T("edit_premium_active")}</div></div></div>`
       : pend ? `<div class="pendbox"><span style="color:#F5A524">${svg(P.hourglass, 26)}</span><div><b>${T("receipt_sent_title")}</b><div style="font-size:13px;opacity:.85">${T("pay_pending")}</div></div></div>`
       : `<div class="plans">${PLANS.map(([id, unit, , price, badge, usd]) => `<div class="plan ${S.plan === id ? "on" : ""}" data-act="plan" data-arg="${id}">
-          <div class="bd">${badge ? T(badge) : "&nbsp;"}</div><div class="n">1</div><div class="u">${T(unit)}</div><div class="p">${T("birr_amount", price)}</div><div class="p2">${esc(usd)}</div></div>`).join("")}</div>
-        <div style="height:24px"></div><button class="btn-white" data-act="toPay">${T("continue_price", t("birr_amount", sel[3]) + " · " + sel[5])}</button>
-        <div style="text-align:center;color:rgba(255,255,255,.75);font-size:12px;margin-top:10px">${T("recurring")}</div>`}</div></div></div>`;
+          <div class="bd">${badge ? T(badge) : "&nbsp;"}</div><div class="n">1</div><div class="u">${T(unit)}</div><div class="p">${T("birr_amount", price)}</div>${CARD_PAYMENTS ? `<div class="p2">${esc(usd)}</div>` : ""}</div>`).join("")}</div>
+        <div style="height:24px"></div><button class="btn-white" data-act="toPay">${T("continue_price", t("birr_amount", sel[3]) + (CARD_PAYMENTS ? " · " + sel[5] : ""))}</button>
+        <div style="text-align:center;color:rgba(255,255,255,.75);font-size:12px;margin-top:10px">${T(CARD_PAYMENTS ? "recurring" : "pay_tele_once")}</div>`}</div></div></div>`;
 }
 
 /* ---- Telebirr payment, one page (PaymentScreen.kt) ---- */
 function vPay() {
-  const plan = PLANS.find(p => p[0] === S.plan), isCard = S.method === "card", period = t(plan[2]),
+  const plan = PLANS.find(p => p[0] === S.plan), isCard = CARD_PAYMENTS && S.method === "card", period = t(plan[2]),
     price = isCard ? plan[5] : t("birr_amount", plan[3]), perUnit = isCard && plan[7] ? " / " + t(plan[1]) : "",
     renew = !isCard ? "pay_tele_once" : plan[7] ? (plan[0] === "week" ? "pay_card_renews_week" : "pay_card_renews_month") : "pay_card_once";
   if (S.payState) {
@@ -1541,7 +1544,7 @@ function vPay() {
   }
   const copyBtn = v => `<button class="copyb" data-act="copy" data-arg="${esc(v)}">${svg(P.copy, 16)}<span>${T("copy")}</span></button>`;
   const tabs = `<div class="mtabs"><button class="${isCard ? "" : "on"}" data-act="method" data-arg="telebirr">${svg(P.phone, 18)}${T("pay_method_telebirr")}</button>
-      <button class="${isCard ? "on" : ""}" data-act="method" data-arg="card">${svg(P.card, 18)}${T("pay_method_card")}</button></div>`;
+      ${CARD_PAYMENTS ? `<button class="${isCard ? "on" : ""}" data-act="method" data-arg="card">${svg(P.card, 18)}${T("pay_method_card")}</button>` : ""}</div>`;
   const tele1 = `<div class="step" style="margin-top:0"><div class="sh"><span class="num">1</span><b>${T("pay_step1")}</b>${svg(P.phone)}</div><p>${T("pay_step1_body")}</p>
         <div class="crow"><div><small>${T("pay_number")}</small><b dir="ltr">${esc(CONFIG.telebirr)}</b></div>${copyBtn(CONFIG.telebirr)}</div>
         <div class="crow hi"><div><small>${T("pay_amount")}</small><b>${esc(price)}</b></div>${copyBtn(String(plan[3]))}</div></div>`;

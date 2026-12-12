@@ -56,7 +56,7 @@ export function Plus() {
         <dl>{PERKS.map(([t, b]) => <div key={t} className="grid gap-x-8 gap-y-1 border-t-2 border-ink/10 py-6 sm:grid-cols-2"><dt className="text-[20px] font-semibold leading-snug">{t}</dt><dd className="text-soft">{b}</dd></div>)}</dl>
       </div></section>
       <section id="prices" className="scroll-mt-[72px] bg-night text-white"><div className="wrap band"><h2 className="h2 mb-10">Prices</h2><Plans dark />
-        <p className="mt-8 max-w-[68ch] text-white/80">Pay by card only after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt: <a className="underline underline-offset-4" href={TELEGRAM} target="_blank" rel="noopener noreferrer">{TELEGRAM_NAME}</a> · <a className="underline underline-offset-4" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+        <p className="mt-8 max-w-[68ch] text-white/80">Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt: <a className="underline underline-offset-4" href={TELEGRAM} target="_blank" rel="noopener noreferrer">{TELEGRAM_NAME}</a> · <a className="underline underline-offset-4" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
       </div></section>
       <section className="band"><div className="wrap grid gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]"><h2 className="h2">About payment</h2><Accordion items={FAQ.filter((f) => f.group === "Payment")} /></div></section>
     </>
@@ -133,7 +133,7 @@ function Legal({ title, items }: { title: string; items: [string, string][] }) {
 export const Privacy = () => <Legal title="Privacy" items={[
   ["What you give us", "Your name, birthday, gender, photos, bio, interests, relationship goal, religion, country and region, and your email or Telegram username. Religion is sensitive information. You can choose “Prefer not to say”."],
   ["What others see", "Your profile, including your age but not your birthday. People you block can't see it. We show your approximate distance, never your exact location."],
-  ["Payments", "Card payments happen on Polar, so we never see your card number. For telebirr, our team looks at the receipt you upload to confirm your payment."],
+  ["Payments", "For telebirr, our team looks at the receipt you upload to confirm your payment. Telegram Stars payments are handled by Telegram."],
   ["Reports", "If you report someone, our team can see what you tell us. We don't tell the other person who reported them."],
   ["Deleting your data", "Delete your account in Settings and your profile, photos, matches and messages are removed."],
 ]} />;
@@ -141,9 +141,9 @@ export const Privacy = () => <Legal title="Privacy" items={[
 export const Terms = () => <Legal title="Terms" items={[
   ["Who can use Tebesa", "You must be 18 or over. Have one account, and use your own name and photos."],
   ["How to behave", "Be respectful. Don't harass people, ask for money, sell things, or pretend to be someone else. We can suspend or close accounts that do."],
-  ["Tebesa Plus", "telebirr payments and the one-day card pass are single payments. Weekly and monthly card plans renew until you cancel. Plus turns on after your payment is confirmed."],
+  ["Tebesa Plus", "telebirr and Telegram Stars payments are single payments and don't renew. Plus turns on after your payment is confirmed."],
   ["Meeting people", "We don't run background checks on members. Please read our safety tips before you meet anyone."],
-  ["Leaving", "You can delete your account at any time in Settings. Cancel a card plan as well, because deleting the app doesn't cancel it."],
+  ["Leaving", "You can delete your account at any time in Settings."],
 ]} />;
 
 export function Auth({ mode }: { mode: "join" | "login" }) {

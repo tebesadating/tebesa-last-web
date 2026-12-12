@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { APK, APK_INFO, BOT, BOT_NAME, PLANS, type QA } from "../data";
+import { APK, APK_INFO, BOT, BOT_NAME, PLANS, type QA, CARD_PAYMENTS } from "../data";
 
 /** Adds "in" once the element scrolls into view. */
 function useInView<T extends HTMLElement>() {
@@ -117,16 +117,16 @@ export function GetButtons() {
   );
 }
 
-/** Plan cards with a Birr / US dollar switch. */
+/** Plan cards. Card payments (US dollars) are switched off for now: set CARD_PAYMENTS in data.ts to show them again. */
 export function Plans({ dark = false }: { dark?: boolean }) {
   const [usd, setUsd] = useState(false);
   return (
     <div>
-      <div role="group" aria-label="Currency" className={`mb-8 inline-flex rounded-full p-1.5 ${dark ? "bg-white/12" : "bg-lilac"}`}>
+      {CARD_PAYMENTS && <div role="group" aria-label="Currency" className={`mb-8 inline-flex rounded-full p-1.5 ${dark ? "bg-white/12" : "bg-lilac"}`}>
         {[["Birr (telebirr)", false], ["US dollars (card)", true]].map(([label, v]) => (
           <button key={String(label)} aria-pressed={usd === v} onClick={() => setUsd(v as boolean)} className={`rounded-full px-4 py-2.5 text-[15px] font-semibold transition-colors sm:px-6 ${usd === v ? "bg-white text-ink" : dark ? "text-white" : "text-soft"}`}>{label as string}</button>
         ))}
-      </div>
+      </div>}
       <div className="grid gap-5 md:grid-cols-3">
         {PLANS.map((p) => (
           <div key={p.id} className="card flex flex-col text-ink">

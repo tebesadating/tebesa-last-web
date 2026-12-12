@@ -490,5 +490,14 @@
   "That code is wrong or has expired.": "ኮዱ የተሳሳተ ነው ወይም ጊዜው አልፎበታል።",
   "We couldn't sign you in. Please try again.": "ልናስገባዎ አልቻልንም። እባክዎ እንደገና ይሞክሩ።",
   "Your browser blocked sign-in. Allow site data and try again.": "አሳሽዎ መግባትን ከልክሏል። የድረ-ገጽ መረጃን ይፍቀዱና እንደገና ይሞክሩ።",
-  "Android, newest version, about 12 MB": "Android፣ አዲሱ ስሪት፣ 12 ሜባ ገደማ"
+  "Android, newest version, about 12 MB": "Android፣ አዲሱ ስሪት፣ 12 ሜባ ገደማ",
+  "Tebesa Plus – Features and Prices in Birr": "Tebesa Plus – ባህሪያት እና ዋጋዎች በብር",
+  "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr.": "የወደዱዎትን ይመልከቱ፣ ከመዛመድዎ በፊት መልዕክት ይላኩ እና በTebesa Plus በግል ያስሱ። በብር በቴሌብር ይክፈሉ።",
+  "Pay in Birr with telebirr and upload a screenshot of the receipt in the app. In our Telegram bot you can also pay with Telegram Stars.": "በብር በቴሌብር ይክፈሉ እና የደረሰኙን ስክሪንሾት በመተግበሪያው ውስጥ ይጫኑ። በቴሌግራም ቦታችን ውስጥ በቴሌግራም ስታርስም መክፈል ይችላሉ።",
+  "No. telebirr and Telegram Stars payments are single payments. Buy again to add more days.": "አይታደስም። የቴሌብር እና የቴሌግራም ስታርስ ክፍያዎች የአንድ ጊዜ ክፍያዎች ናቸው። ተጨማሪ ቀናት ለማከል እንደገና ይግዙ።",
+  "Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt:": "መተግበሪያውን ከጫኑና መለያ ከፈጠሩ በኋላ ይክፈሉ። Plus ካልበራ ደረሰኝዎን ይላኩልን፦",
+  "Answers about joining Tebesa, matching and chatting, paying with telebirr, staying safe, and deleting your account.": "Tebesaን ስለመቀላቀል፣ ስለመዛመድና ስለመወያየት፣ በቴሌብር ስለመክፈል፣ ደህንነትዎን ስለመጠበቅ እና መለያዎን ስለመሰረዝ መልሶች።",
+  "For telebirr, our team looks at the receipt you upload to confirm your payment. Telegram Stars payments are handled by Telegram.": "ለቴሌብር፣ ክፍያዎን ለማረጋገጥ ቡድናችን የሚጭኑትን ደረሰኝ ይመለከታል። የቴሌግራም ስታርስ ክፍያዎችን ቴሌግራም ያስተናግዳል።",
+  "telebirr and Telegram Stars payments are single payments and don't renew. Plus turns on after your payment is confirmed.": "የቴሌብር እና የቴሌግራም ስታርስ ክፍያዎች የአንድ ጊዜ ክፍያዎች ናቸው፤ አይታደሱም። ክፍያዎ ሲረጋገጥ Plus ይበራል።",
+  "You can delete your account at any time in Settings.": "መለያዎን በማንኛውም ጊዜ በቅንብሮች ውስጥ መሰረዝ ይችላሉ።"
 }

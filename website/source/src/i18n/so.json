@@ -488,5 +488,14 @@
   "That code is wrong or has expired.": "Koodkaasi waa khalad ama wakhtigiisii wuu dhacay.",
   "We couldn't sign you in. Please try again.": "Kuma gelin karin. Fadlan isku day mar kale.",
   "Your browser blocked sign-in. Allow site data and try again.": "Biraawsarkaagu wuu xannibay gelitaanka. U oggolow xogta bogga oo isku day mar kale.",
-  "Android, newest version, about 12 MB": "Android, nooca ugu cusub, qiyaastii 12 MB"
+  "Android, newest version, about 12 MB": "Android, nooca ugu cusub, qiyaastii 12 MB",
+  "Tebesa Plus – Features and Prices in Birr": "Tebesa Plus – Astaamaha iyo Qiimaha Birr",
+  "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr.": "Arag cidda ku jecel, fariin dir intaadan isku beegmin ka hor, oo si gaar ah u baadh Tebesa Plus. Ku bixi Birr adigoo isticmaalaya telebirr.",
+  "Pay in Birr with telebirr and upload a screenshot of the receipt in the app. In our Telegram bot you can also pay with Telegram Stars.": "Ku bixi Birr adigoo isticmaalaya telebirr oo sawirka rasiidka app-ka ku soo geli. Bot-kayaga Telegram waxaad sidoo kale ku bixin kartaa Telegram Stars.",
+  "No. telebirr and Telegram Stars payments are single payments. Buy again to add more days.": "Maya. Lacag-bixinta telebirr iyo Telegram Stars waa hal mar. Mar kale iibso si aad maalmo ugu darto.",
+  "Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt:": "Bixi markaad app-ka soo dejiso oo aad akoon samaysato. Haddii Plus uusan shidmin, noo soo dir rasiidkaaga:",
+  "Answers about joining Tebesa, matching and chatting, paying with telebirr, staying safe, and deleting your account.": "Jawaabaha ku saabsan ku biirista Tebesa, isku beegidda iyo sheekaysiga, ku bixinta telebirr, ammaankaaga iyo tirtirista akoonkaaga.",
+  "For telebirr, our team looks at the receipt you upload to confirm your payment. Telegram Stars payments are handled by Telegram.": "Telebirr, kooxdayadu waxay eegaan rasiidka aad soo geliso si ay u xaqiijiyaan lacag-bixintaada. Lacag-bixinta Telegram Stars waxaa maamula Telegram.",
+  "telebirr and Telegram Stars payments are single payments and don't renew. Plus turns on after your payment is confirmed.": "Lacag-bixinta telebirr iyo Telegram Stars waa hal mar, ma cusboonaadaan. Plus wuxuu shidmaa marka lacag-bixintaada la xaqiijiyo.",
+  "You can delete your account at any time in Settings.": "Akoonkaaga waxaad ka tirtiri kartaa Dejinta wakhti kasta."
 }

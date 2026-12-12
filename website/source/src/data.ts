@@ -19,6 +19,9 @@ export const BOT_NAME = "@tebesadating_bot";
 export const APK = "https://github.com/tebesadating/tebesa-last-app/releases/latest/download/tebesa-dating.apk";
 export const APK_INFO = "Android, newest version, about 12 MB";
 
+/** Card payments through Polar are off: Polar does not accept dating apps (account review, 2026-12-12). */
+export const CARD_PAYMENTS = false;
+
 export const PLANS = [
   { id: "day", name: "1 day", birr: "100 Birr", usd: "$3", usdNote: "One payment. It doesn't renew.", polar: "https://buy.polar.sh/polar_cl_uQ1O6soxsafjzgIDhz1EquPj7JTMPgORRC2RA16EYBQ" },
   { id: "week", name: "1 week", birr: "500 Birr", usd: "$10", usdNote: "Renews every week. Cancel any time.", polar: "https://buy.polar.sh/polar_cl_aJMe3qOS2kMoC4sk1PWqpO2JXnuTYN3xcG7ya2gDWGq" },
@@ -71,8 +74,8 @@ export const FAQ: QA[] = [
   { group: "Matches and chat", q: "How does matching work?", a: "When you like someone and they like you back, it's a match and you can chat. Each card shows a score based on what you share: interests, what you're both looking for, religion, place and age." },
   { group: "Matches and chat", q: "Can I message someone before we match?", a: "Yes, with Tebesa Plus. You can send three messages a day to people you haven't matched with." },
   { group: "Matches and chat", q: "Can I look only in my region?", a: "Yes. Choose any of Ethiopia's regions, all of Ethiopia, or the whole world in your Discovery settings." },
-  { group: "Payment", q: "How do I pay for Tebesa Plus?", a: "In Ethiopia, pay in Birr with telebirr and upload a screenshot of the receipt in the app. Anywhere else, pay by card in US dollars through Polar." },
-  { group: "Payment", q: "Does Tebesa Plus renew by itself?", a: "telebirr payments never renew. By card, the day pass is a single payment, and the week and month plans renew until you cancel." },
+  { group: "Payment", q: "How do I pay for Tebesa Plus?", a: "Pay in Birr with telebirr and upload a screenshot of the receipt in the app. In our Telegram bot you can also pay with Telegram Stars." },
+  { group: "Payment", q: "Does Tebesa Plus renew by itself?", a: "No. telebirr and Telegram Stars payments are single payments. Buy again to add more days." },
   { group: "Safety", q: "Someone asked me for money. What should I do?", a: "Don't send it. Report them from the menu in your chat, then block them." },
   { group: "Safety", q: "How do I block or report someone?", a: "Open the chat, tap the three dots and choose Block or Report. A person you block can't message you or see your profile." },
   { group: "Account", q: "How do I delete my account?", a: "Go to Settings, scroll to the bottom and tap Delete account. Your profile, matches and messages are removed for good." },

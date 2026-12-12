@@ -490,5 +490,14 @@
   "That code is wrong or has expired.": "الرمز غير صحيح أو انتهت صلاحيته.",
   "We couldn't sign you in. Please try again.": "تعذّر تسجيل دخولك. يرجى المحاولة مرة أخرى.",
   "Your browser blocked sign-in. Allow site data and try again.": "منع متصفحك تسجيل الدخول. اسمح ببيانات الموقع وحاول مرة أخرى.",
-  "Android, newest version, about 12 MB": "أندرويد، أحدث إصدار، نحو 12 م.ب"
+  "Android, newest version, about 12 MB": "أندرويد، أحدث إصدار، نحو 12 م.ب",
+  "Tebesa Plus – Features and Prices in Birr": "Tebesa Plus – المزايا والأسعار بالبر",
+  "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr.": "اعرف من أُعجب بك، وأرسل رسائل قبل التطابق، وتصفّح بخصوصية مع Tebesa Plus. ادفع بالبر عبر telebirr.",
+  "Pay in Birr with telebirr and upload a screenshot of the receipt in the app. In our Telegram bot you can also pay with Telegram Stars.": "ادفع بالبر عبر telebirr وارفع لقطة شاشة للإيصال في التطبيق. ويمكنك أيضًا الدفع بنجوم تيليجرام في بوت تيليجرام الخاص بنا.",
+  "No. telebirr and Telegram Stars payments are single payments. Buy again to add more days.": "لا. مدفوعات telebirr ونجوم تيليجرام دفعات لمرة واحدة. اشترِ مجددًا لإضافة المزيد من الأيام.",
+  "Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt:": "ادفع بعد تثبيت التطبيق وإنشاء حساب. إذا لم يتفعّل Plus، أرسل لنا الإيصال:",
+  "Answers about joining Tebesa, matching and chatting, paying with telebirr, staying safe, and deleting your account.": "إجابات عن الانضمام إلى Tebesa، والتطابق والدردشة، والدفع عبر telebirr، والبقاء بأمان، وحذف حسابك.",
+  "For telebirr, our team looks at the receipt you upload to confirm your payment. Telegram Stars payments are handled by Telegram.": "في telebirr، يراجع فريقنا الإيصال الذي ترفعه لتأكيد دفعتك. أما مدفوعات نجوم تيليجرام فيتولاها تيليجرام.",
+  "telebirr and Telegram Stars payments are single payments and don't renew. Plus turns on after your payment is confirmed.": "مدفوعات telebirr ونجوم تيليجرام دفعات لمرة واحدة ولا تتجدد. يتفعّل Plus بعد تأكيد دفعتك.",
+  "You can delete your account at any time in Settings.": "يمكنك حذف حسابك في أي وقت من الإعدادات."
 }

@@ -488,5 +488,14 @@
   "That code is wrong or has expired.": "Koodiin sun dogoggora ykn yeroon isaa darbeera.",
   "We couldn't sign you in. Please try again.": "Si galchuu hin dandeenye. Maaloo irra deebi'ii yaali.",
   "Your browser blocked sign-in. Allow site data and try again.": "Biraawuzariin kee seenuu dhorkeera. Odeeffannoo marsariitii hayyamiitii irra deebi'ii yaali.",
-  "Android, newest version, about 12 MB": "Android, gosa haaraa, MB 12 naannoo"
+  "Android, newest version, about 12 MB": "Android, gosa haaraa, MB 12 naannoo",
+  "Tebesa Plus – Features and Prices in Birr": "Tebesa Plus – Amaloota fi Gatii Birrii",
+  "See who likes you, send messages before you match and browse privately with Tebesa Plus. Pay in Birr with telebirr.": "Warra si jaallatan ilaali, osoo hin walsimin dura ergaa ergi, Tebesa Plus'n dhuunfaan barbaadi. Birriin telebirr'n kaffali.",
+  "Pay in Birr with telebirr and upload a screenshot of the receipt in the app. In our Telegram bot you can also pay with Telegram Stars.": "Birriin telebirr'n kaffaliitii suuraa iskiriinii nagahee appii keessatti ol fe'i. Bot Telegram keenya keessatti Telegram Stars'nis kaffaluu dandeessa.",
+  "No. telebirr and Telegram Stars payments are single payments. Buy again to add more days.": "Lakki. Kaffaltiin telebirr fi Telegram Stars yeroo tokko qofa. Guyyoota dabaluuf irra deebi'ii bitadhu.",
+  "Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt:": "Erga appii buufattee akkaawuntii uumattee booda kaffali. Plus yoo hin banamne, nagahee kee nuuf ergi:",
+  "Answers about joining Tebesa, matching and chatting, paying with telebirr, staying safe, and deleting your account.": "Tebesa makamuu, walsimuu fi haasa'uu, telebirr'n kaffaluu, nageenya kee eeggachuu fi akkaawuntii haquu irratti deebiiwwan.",
+  "For telebirr, our team looks at the receipt you upload to confirm your payment. Telegram Stars payments are handled by Telegram.": "Telebirr'f, garee keenya kaffaltii kee mirkaneessuuf nagahee ati ol feete ilaala. Kaffaltiin Telegram Stars Telegram'n raawwatama.",
+  "telebirr and Telegram Stars payments are single payments and don't renew. Plus turns on after your payment is confirmed.": "Kaffaltiin telebirr fi Telegram Stars yeroo tokko qofa, hin haaromu. Plus erga kaffaltiin kee mirkanaa'ee booda banama.",
+  "You can delete your account at any time in Settings.": "Yeroo kamiyyuu Qindaa'ina keessatti akkaawuntii kee haquu dandeessa."
 }
