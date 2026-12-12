@@ -1554,14 +1554,14 @@ function vPay() {
       <div class="tipbox">${svg(P.info, 20)}<span>${T("pay_telegram", esc(CONFIG.telegram))}</span></div>`;
   const card = `<div class="step" style="margin-top:0"><div class="sh"><span class="num">1</span><b>${T("pay_card_step1")}</b>${svg(P.card)}</div><p>${T("pay_card_step1_body")}</p>
         <button class="btn" data-act="openCard">${T("pay_card_btn", plan[5])}</button><div class="hint" style="margin-top:10px">${T("pay_card_secure")}</div></div>
-      ${LIVE_MODE ? upload : `<div class="step"><div class="sh"><span class="num">2</span><b>${T("pay_card_step2")}</b>${svg(P.ok)}</div><p style="margin-bottom:0">${T("pay_card_step2_body")}</p></div>`}
+      ${LIVE_MODE && S.polarAuto === false ? upload : `<div class="step"><div class="sh"><span class="num">2</span><b>${T("pay_card_step2")}</b>${svg(P.ok)}</div><p style="margin-bottom:0">${T("pay_card_step2_body")}</p></div>`}
       <div class="tipbox">${svg(P.info, 20)}<span>${T("pay_card_help", esc(CONFIG.telegram))}</span></div>`;
   return `<div class="wrap"><div class="paygrid"><div>${tabs}${isCard ? card : tele}</div>
     <div class="sticky"><div class="paysum"><span class="bub" style="width:46px;height:46px;background:rgba(255,255,255,.18);color:#F5A524">${svg(P.medal, 22)}</span>
         <div style="flex:1"><b>${T("checkout_item", esc(period))}</b><span>${T(renew)}</span></div><b style="font-size:20px;white-space:nowrap">${esc(price)}${esc(perUnit)}</b></div>
       <div class="step"><div class="crow" style="margin:0"><div><small>${T("total_today")}</small><b>${esc(price)}</b></div></div>
         ${isCard ? "" : `<p style="margin:12px 0">${T("checkout_period", esc(period))}</p>`}
-        ${isCard && LIVE_MODE
+        ${isCard && LIVE_MODE && S.polarAuto === false
           ? `<button class="btn" style="margin-top:14px" data-act="submitReceipt" ${S.receipt && !S.payBusy ? "" : "disabled"}>${T("pay_submit")}</button><div class="hint">${T("pay_note")}</div>`
           : isCard
           ? `<button class="btn" style="margin-top:14px" data-act="cardDone" ${S.cardOpened ? "" : "disabled"}>${T("pay_card_confirm")}</button><div class="hint">${T(S.cardOpened ? "pay_card_note" : "pay_card_note_first")}</div>`
@@ -2400,9 +2400,37 @@ function liveInstall() {
         L.me = null; S = freshUi(); S.stage = "deleted"; render();
       }, "r"]]);
   };
-  /* Payments: Telebirr and card (Polar) receipts go to the admin review queue with rapid-processor "receipt";
+  /* Payments: Telebirr receipts (and card receipts when tebesa-polar is unavailable) go to the admin review queue with rapid-processor "receipt";
      an admin approves them in the admin panel and Plus turns on (the server sends a notification). */
-  ACT.cardDone = function () {};
+  /* Card (Polar): tebesa-polar gives a personal checkout link (it carries this account's reference) and Polar's
+     webhook turns Plus on by itself. The link is fetched before the click, so the browser doesn't block the new tab.
+     If tebesa-polar can't be reached, the card flow falls back to the receipt upload above. */
+  const polarPrefetch = async () => {
+    const plan = S.plan || "week";
+    if (L.polar && L.polar.plan === plan && L.polar.url) return;
+    L.polar = { plan, url: "" };
+    try { const r = await post(SB_URL + "/functions/v1/tebesa-polar", { action: "checkout", plan, session: getSession() }, 15000);
+      if (r.ok && r.j && r.j.url && L.polar.plan === plan) L.polar.url = r.j.url; else if (L.polar.plan === plan) L.polar = null; }
+    catch (e) { if (L.polar && L.polar.plan === plan) L.polar = null; }
+  };
+  const _toPay = ACT.toPay, _method = ACT.method, _plan = ACT.plan;
+  ACT.toPay = function () { S.polarAuto = undefined; polarPrefetch(); _toPay(); };
+  ACT.method = function (m) { if (m === "card") polarPrefetch(); _method(m); };
+  ACT.plan = function (id) { _plan(id); polarPrefetch(); };
+  ACT.openCard = function () {
+    const plan = S.plan || "week", ready = L.polar && L.polar.plan === plan && L.polar.url, p = PLANS.find(x => x[0] === plan);
+    S.cardOpened = true; S.polarAuto = !!ready;
+    window.open(ready ? L.polar.url : p[6], "_blank", "noopener"); render();
+  };
+  ACT.cardDone = async function () {
+    if (!S.cardOpened) return;
+    S.payCard = true; S.payState = "sent"; render();
+    for (let i = 0; i < 40 && !L.premium; i++) {   // about two minutes; after that the normal refresh keeps checking
+      try { const st = await appApi({ action: "status" }); L.premium = !!st.gold; } catch (e) {}
+      if (!L.premium) await new Promise(r => setTimeout(r, 3000));
+    }
+    if (S.view === "pay") render();
+  };
   ACT.submitReceipt = async function () {
     if (!S.receipt || S.payBusy) return;
     S.payBusy = true; render();
