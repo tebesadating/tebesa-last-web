@@ -2,13 +2,15 @@
 
 export const TELEGRAM = "https://t.me/tebesaadmin";
 export const TELEGRAM_NAME = "@tebesaadmin";
+export const EMAIL = "support@tebesadating.com";
 
 /** The round buttons at the bottom of every page. Put your own page addresses here. */
 export const SOCIAL = {
   Telegram: "https://t.me/tebesadating_bot",
-  TikTok: "https://www.tiktok.com/",
-  Facebook: "https://www.facebook.com/",
-  Instagram: "https://www.instagram.com/",
+  // Empty = button hidden. Put the full page address in, like "https://www.tiktok.com/@yourname".
+  TikTok: "",
+  Facebook: "",
+  Instagram: "",
 };
 export const BOT = "https://t.me/tebesadating_bot";
 export const BOT_NAME = "@tebesadating_bot";

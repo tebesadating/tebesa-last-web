@@ -1,11 +1,12 @@
-import { FAQ } from "./data";
+import { EMAIL, FAQ } from "./data";
+import { locale, prefix, tr } from "./i18n";
 
 /* Everything Google and social networks read about each page. */
 
 /** The address the site will live at. Change this one line if the domain is different. */
 export const SITE = "https://tebesadating.com";
 /** Date of the last real content change (shown to Google in the sitemap). */
-export const UPDATED = "2026-12-10";
+export const UPDATED = "2026-12-11";
 
 type Meta = { title: string; description: string; crumb: string; noindex?: boolean };
 
@@ -28,7 +29,7 @@ export const NOT_FOUND: Meta = { crumb: "Page not found", title: "Page Not Found
 
 /** Old addresses → where they live now. A small redirect page is built for each. */
 export const REDIRECTS: Record<string, string> = {
-  "/about": "/about-us", "/safety": "/safety-and-privacy", "/privacy.html": "/privacy", "/am": "/",
+  "/about": "/about-us", "/safety": "/safety-and-privacy", "/privacy.html": "/privacy",
   "/free-dating-site-ethiopia": "/ethiopian-dating", "/ethiopian-dating-site": "/ethiopian-dating", "/ethiopian-dating-app": "/how-it-works", "/habesha-dating": "/ethiopian-dating",
   "/ethiopian-women-for-marriage": "/meet-ethiopian-singles", "/ethiopian-men-dating": "/meet-ethiopian-singles", "/dating-in-ethiopia-cities": "/meet-ethiopian-singles", "/ethiopian-dating-abroad": "/meet-ethiopian-singles",
   "/telegram-dating-bot-ethiopia": "/how-it-works", "/online-dating-safety-ethiopia": "/safety-and-privacy",
@@ -66,9 +67,9 @@ export const PAGE_FAQ: Record<string, { q: string; a: string }[]> = {
 /** "/plus/" → "/plus" */
 export const clean = (path: string) => path.replace(/\/+$/, "") || "/";
 export const metaFor = (path: string) => META[clean(path)] ?? NOT_FOUND;
-export const urlFor = (path: string) => SITE + (clean(path) === "/" ? "/" : clean(path) + "/");
+export const urlFor = (path: string, code = locale().code) => SITE + prefix(code) + (clean(path) === "/" ? "/" : clean(path) + "/");
 
-const ORG = { "@type": "Organization", "@id": SITE + "/#organization", name: "Tebesa Dating", url: SITE + "/", logo: SITE + "/icon-512.png", sameAs: ["https://t.me/tebesadating_bot"] };
+const ORG = { "@type": "Organization", "@id": SITE + "/#organization", name: "Tebesa Dating", url: SITE + "/", logo: SITE + "/icon-512.png", email: EMAIL, sameAs: ["https://t.me/tebesadating_bot"], contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: EMAIL } };
 
 export function jsonLd(path: string): object[] {
   const p = clean(path), m = META[p], url = urlFor(p);
@@ -76,14 +77,14 @@ export function jsonLd(path: string): object[] {
   const out: object[] = p === "/"
     ? [{ "@context": "https://schema.org", "@graph": [
         ORG,
-        { "@type": "WebSite", "@id": SITE + "/#website", name: "Tebesa Dating", alternateName: "Tebesa", url, inLanguage: "en", publisher: { "@id": ORG["@id"] } },
+        { "@type": "WebSite", "@id": SITE + "/#website", name: "Tebesa Dating", alternateName: "Tebesa", url, inLanguage: locale().code, publisher: { "@id": ORG["@id"] } },
         { "@type": "MobileApplication", name: "Tebesa Dating", operatingSystem: "ANDROID", applicationCategory: "SocialNetworkingApplication", softwareVersion: "1.0.12", downloadUrl: SITE + "/download/tebesa-dating.apk", offers: { "@type": "Offer", price: "0", priceCurrency: "ETB" }, publisher: { "@id": ORG["@id"] } },
       ] }]
     : [
-        { "@context": "https://schema.org", "@type": p === "/about-us" ? "AboutPage" : "WebPage", name: m.title, description: m.description, url, inLanguage: "en", dateModified: UPDATED, isPartOf: { "@type": "WebSite", name: "Tebesa Dating", url: SITE + "/" } },
-        { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Tebesa", item: SITE + "/" }, { "@type": "ListItem", position: 2, name: m.crumb, item: url }] },
+        { "@context": "https://schema.org", "@type": p === "/about-us" ? "AboutPage" : "WebPage", name: tr(m.title), description: tr(m.description), url, inLanguage: locale().code, dateModified: UPDATED, isPartOf: { "@type": "WebSite", name: "Tebesa Dating", url: SITE + "/" } },
+        { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Tebesa", item: urlFor("/") }, { "@type": "ListItem", position: 2, name: tr(m.crumb), item: url }] },
       ];
   const faq = PAGE_FAQ[p];
-  if (faq) out.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) });
+  if (faq) out.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: tr(f.q), acceptedAnswer: { "@type": "Answer", text: tr(f.a) } })) });
   return out;
 }

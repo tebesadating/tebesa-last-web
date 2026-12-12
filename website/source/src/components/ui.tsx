@@ -21,11 +21,7 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
 }
 
 export function Mark({ size = 32 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-      <path d="M3 9c3-3 6 3 9 0s6-3 9 0" /><path d="M3 15c3-3 6 3 9 0s6-3 9 0" opacity=".65" />
-    </svg>
-  );
+  return <img src="/logo.svg" alt="" width={size} height={size} className="shrink-0" />;
 }
 
 /** Woven border inspired by tibeb, the patterned edge of Ethiopian cotton dress. It weaves in from the left. */
@@ -87,7 +83,7 @@ export function Accordion({ items }: { items: QA[] }) {
       {items.map((it, i) => (
         <div key={it.q} className="border-b-2 border-ink/10">
           <h3 className="font-sans! tracking-normal!">
-            <button className="flex w-full items-center justify-between gap-6 py-5 text-left text-[19px] font-semibold leading-snug" aria-expanded={open === i} aria-controls={`${id}${i}`} onClick={() => setOpen(open === i ? null : i)}>
+            <button className="flex w-full items-center justify-between gap-6 py-5 text-start text-[19px] font-semibold leading-snug" aria-expanded={open === i} aria-controls={`${id}${i}`} onClick={() => setOpen(open === i ? null : i)}>
               {it.q}
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden className="shrink-0 transition-transform duration-300" style={{ transform: open === i ? "rotate(45deg)" : "none" }}><path d="M12 4v16M4 12h16" /></svg>
             </button>

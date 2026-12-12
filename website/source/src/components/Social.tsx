@@ -10,7 +10,7 @@ const ICONS: Record<keyof typeof SOCIAL, string> = {
 export default function Social() {
   return (
     <ul className="mt-7 flex flex-wrap gap-3">
-      {(Object.keys(SOCIAL) as (keyof typeof SOCIAL)[]).map((name) => (
+      {(Object.keys(SOCIAL) as (keyof typeof SOCIAL)[]).filter((name) => SOCIAL[name]).map((name) => (
         <li key={name}>
           <a href={SOCIAL[name]} target="_blank" rel="noopener noreferrer" aria-label={`Tebesa on ${name}`} title={name} className="grid h-13 w-13 place-items-center rounded-full bg-white text-ink transition-transform hover:-translate-y-0.5">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" overflow="visible" aria-hidden>

@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { ChatScreen, DiscoverScreen, HomeScreen, Phone, PlusScreen, ProfileScreen } from "../components/Phone";
 import AuthCard from "../components/AuthCard";
 import { Accordion, Plans, Reveal, Tibeb } from "../components/ui";
-import { FAQ, LANGS, PERKS, TELEGRAM, TELEGRAM_NAME } from "../data";
+import { EMAIL, FAQ, LANGS, PERKS, TELEGRAM, TELEGRAM_NAME } from "../data";
 import { PAGE_FAQ } from "../seo";
+import { tr } from "../i18n";
 import { Notes, Part } from "./Guides";
 
 export function Top({ title, lead, crumb, bg = "#1D1547", children }: { title: string; lead?: string; crumb?: string; bg?: string; children?: ReactNode }) {
@@ -55,7 +56,7 @@ export function Plus() {
         <dl>{PERKS.map(([t, b]) => <div key={t} className="grid gap-x-8 gap-y-1 border-t-2 border-ink/10 py-6 sm:grid-cols-2"><dt className="text-[20px] font-semibold leading-snug">{t}</dt><dd className="text-soft">{b}</dd></div>)}</dl>
       </div></section>
       <section id="prices" className="scroll-mt-[72px] bg-night text-white"><div className="wrap band"><h2 className="h2 mb-10">Prices</h2><Plans dark />
-        <p className="mt-8 max-w-[68ch] text-white/80">Pay by card only after you've installed the app and made an account. If Plus doesn't turn on, message <a className="underline underline-offset-4" href={TELEGRAM} target="_blank" rel="noopener noreferrer">{TELEGRAM_NAME}</a> with your receipt.</p>
+        <p className="mt-8 max-w-[68ch] text-white/80">Pay by card only after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt: <a className="underline underline-offset-4" href={TELEGRAM} target="_blank" rel="noopener noreferrer">{TELEGRAM_NAME}</a> · <a className="underline underline-offset-4" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
       </div></section>
       <section className="band"><div className="wrap grid gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]"><h2 className="h2">About payment</h2><Accordion items={FAQ.filter((f) => f.group === "Payment")} /></div></section>
     </>
@@ -98,7 +99,7 @@ export function About() {
       <section className="bg-lilac"><div className="wrap band grid items-center gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]"><h2 className="h2">The pattern</h2><div><Tibeb height={110} className="overflow-hidden rounded-3xl" /><p className="lead mt-6 text-soft">The woven border on this site is our take on tibeb, the edge of a habesha kemis. Two threads start apart and end up as one cloth. We couldn't think of a better picture of what we do.</p></div></div></section>
       <Part title="How Tebesa makes money"><p>Tebesa is free to use. Some people pay for <Link to="/plus/" className="link">Tebesa Plus</Link>, which adds extras like seeing who already likes you.</p></Part>
       <Part title="Who it's for" tint><p>Adults aged 18 and over, in Ethiopia or anywhere Ethiopians have made a home. If you think someone younger is on Tebesa, please report them.</p><p>Not sure where to start? Read <Link to="/meet-ethiopian-singles/" className="link">how to meet Ethiopian singles</Link> or how we handle <Link to="/safety-and-privacy/" className="link">safety and privacy</Link>.</p></Part>
-      <Part title="Contact us"><p>Questions, problems or ideas? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME} on Telegram</a>.</p></Part>
+      <Part title="Contact us"><p>Questions, problems or ideas? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME} on Telegram</a></p><p>Email: <a className="link" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p></Part>
       <GetApp title="Come and meet someone" />
     </>
   );
@@ -107,14 +108,14 @@ export function About() {
 export function Help() {
   const groups = [...new Set(FAQ.map((f) => f.group))];
   const [q, setQ] = useState("");
-  const hits = FAQ.filter((f) => (f.q + f.a).toLowerCase().includes(q.trim().toLowerCase()));
+  const hits = FAQ.filter((f) => (tr(f.q) + tr(f.a)).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>
       <Top title="How can we help?"><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions" aria-label="Search questions" className="mt-9 h-16 w-full max-w-[560px] rounded-full bg-white px-7 text-[18px] text-ink placeholder:text-soft" /></Top>
       <section className="band"><div className="wrap max-w-[920px]!">
         {groups.map((g) => { const items = hits.filter((f) => f.group === g); return items.length > 0 && <div key={g + q} className="mb-14"><h2 className="mb-6 text-[32px]">{g}</h2><Accordion items={items} /></div>; })}
         {!hits.length && <p className="lead">Nothing found for “{q}”. Try another word, or ask us below.</p>}
-        <p className="lead">Still stuck? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME} on Telegram</a></p>
+        <p className="lead">Still stuck? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME} on Telegram</a></p><p className="lead mt-2">Email: <a className="link" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
       </div></section>
     </>
   );
@@ -124,7 +125,7 @@ function Legal({ title, items }: { title: string; items: [string, string][] }) {
   return (
     <>
       <Top title={title} />
-      <section className="band"><div className="wrap max-w-[860px]!"><p className="mb-10 rounded-2xl bg-gold/25 px-6 py-4 font-semibold">Draft. A lawyer should review this before Tebesa launches.</p>{items.map(([t, b]) => <div key={t} className="mb-10"><h2 className="mb-3 text-[26px]">{t}</h2><p className="text-soft">{b}</p></div>)}<p>Questions? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME}</a></p></div></section>
+      <section className="band"><div className="wrap max-w-[860px]!"><p className="mb-10 rounded-2xl bg-gold/25 px-6 py-4 font-semibold">Draft. A lawyer should review this before Tebesa launches.</p>{items.map(([t, b]) => <div key={t} className="mb-10"><h2 className="mb-3 text-[26px]">{t}</h2><p className="text-soft">{b}</p></div>)}<p>Questions? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME} on Telegram</a></p><p className="mt-2">Email: <a className="link" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p></div></section>
     </>
   );
 }

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import LangMenu from "./LangMenu";
 import Social from "./Social";
-import { TELEGRAM, TELEGRAM_NAME } from "../data";
+import { EMAIL, TELEGRAM, TELEGRAM_NAME } from "../data";
 import { metaFor, NOT_FOUND, urlFor } from "../seo";
+import { tr } from "../i18n";
 import { Mark, Tibeb } from "./ui";
 
 const MAIN = [["/how-it-works/", "How it works"], ["/plus/", "Tebesa Plus"], ["/safety-and-privacy/", "Safety"]];
@@ -26,17 +28,17 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 bg-night text-white">
       <div className="wrap flex h-[72px] items-center gap-4">
-        <Link to="/" className="flex items-center gap-2.5 font-display text-[26px] font-bold tracking-tight"><Mark size={34} />tebesa</Link>
-        <nav aria-label="Main" className="ml-auto hidden items-center gap-1 lg:flex">
+        <Link to="/" className="flex items-center gap-2.5 font-display text-[26px] font-bold tracking-tight"><Mark size={42} /><span className="max-[460px]:hidden">Tebesa</span></Link>
+        <nav aria-label="Main" className="ms-auto hidden items-center gap-1 lg:flex">
           {MAIN.map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => `navlink ${isActive ? "bg-white/14" : ""}`}>{label}</NavLink>)}
           <div ref={ref} className="relative">
             <button className="navlink flex items-center gap-1.5" aria-expanded={drop} aria-haspopup="true" onClick={() => setDrop(!drop)}>More
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden className="transition-transform" style={{ transform: drop ? "rotate(180deg)" : "none" }}><path d="m5 9 7 7 7-7" /></svg>
             </button>
-            {drop && <div className="swap absolute right-0 top-full mt-2 w-52 rounded-2xl bg-white p-2 text-ink shadow-[0_24px_60px_-12px_rgb(13_10_36/.45)]">{MORE.map(([to, label]) => <Link key={to} to={to} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-lilac">{label}</Link>)}</div>}
+            {drop && <div className="swap absolute end-0 top-full mt-2 w-52 rounded-2xl bg-white p-2 text-ink shadow-[0_24px_60px_-12px_rgb(13_10_36/.45)]">{MORE.map(([to, label]) => <Link key={to} to={to} className="block rounded-xl px-4 py-2.5 font-semibold hover:bg-lilac">{label}</Link>)}</div>}
           </div>
         </nav>
-        <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:ml-3"><Link to="/login/" className="btn btn-line hidden min-h-[48px]! px-6! sm:inline-flex">Log in</Link><Link to="/join/" className="btn btn-gold min-h-[48px]! px-5! sm:px-7!">Join</Link></div>
+        <div className="ms-auto flex items-center gap-2 sm:gap-3 lg:ms-3"><LangMenu /><Link to="/login/" className="btn btn-line hidden min-h-[48px]! px-6! sm:inline-flex">Log in</Link><Link to="/join/" className="btn btn-gold min-h-[48px]! px-5! sm:px-7!">Join</Link></div>
         <button className="grid h-12 w-12 place-items-center rounded-full bg-white/12 shrink-0 lg:hidden" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d={menu ? "M5 5l14 14M19 5 5 19" : "M3 7h18M3 13h18M3 19h18"} /></svg>
         </button>
@@ -61,12 +63,12 @@ function Footer() {
     <footer className="bg-night text-white/75">
       <Tibeb height={44} />
       <div className="wrap grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-        <div><p className="flex items-center gap-2.5 font-display text-[30px] font-bold text-white"><Mark size={36} />tebesa</p><p className="mt-4 max-w-[34ch]">Dating for Ethiopians at home and abroad, in six languages.</p><Social /></div>
+        <div><p className="flex items-center gap-2.5 font-display text-[30px] font-bold text-white"><Mark size={46} />Tebesa</p><p className="mt-4 max-w-[34ch]">Dating for Ethiopians at home and abroad, in six languages.</p><Social /></div>
         {col("Tebesa", [["/join/", "Join"], ["/login/", "Log in"], ["/how-it-works/", "How it works"], ["/plus/", "Tebesa Plus"], ["/about-us/", "About us"]])}
         {col("Dating", [["/ethiopian-dating/", "Ethiopian dating"], ["/meet-ethiopian-singles/", "Meet Ethiopian singles"], ["/dating-in-addis-ababa/", "Dating in Addis Ababa"]])}
         {col("Help", [["/help/", "Questions"], ["/safety-and-privacy/", "Safety and privacy"], ["/privacy/", "Privacy"], ["/terms/", "Terms"]])}
       </div>
-      <div className="wrap flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-[15px]"><p>© {new Date().getFullYear()} Tebesa. For adults 18 and over.</p><a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="hover:text-white">Telegram {TELEGRAM_NAME}</a></div>
+      <div className="wrap flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-[15px]"><p>© {new Date().getFullYear()} Tebesa. For adults 18 and over.</p><p className="flex flex-wrap gap-x-6 gap-y-2"><a href={`mailto:${EMAIL}`} dir="ltr" className="hover:text-white">{EMAIL}</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer" dir="ltr" className="hover:text-white">Telegram {TELEGRAM_NAME}</a></p></div>
     </footer>
   );
 }
@@ -75,8 +77,8 @@ export default function Layout() {
   const { pathname, hash, key } = useLocation();
   useEffect(() => {
     const m = metaFor(pathname);
-    document.title = m.title;
-    document.querySelector('meta[name="description"]')?.setAttribute("content", m.description);
+    document.title = tr(m.title);
+    document.querySelector('meta[name="description"]')?.setAttribute("content", tr(m.description));
     document.querySelector('meta[name="robots"]')?.setAttribute("content", m.noindex ? "noindex, follow" : "index, follow, max-image-preview:large");
     if (m !== NOT_FOUND) document.querySelector('link[rel="canonical"]')?.setAttribute("href", urlFor(pathname));
   }, [pathname]);

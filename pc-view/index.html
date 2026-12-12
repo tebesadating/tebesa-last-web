@@ -2210,7 +2210,12 @@ async function afterSession() {
 }
 function liveBoot() {
   DB = LIVE_DB; loadPrefs(); liveInstall();
+  // Links from tebesadating.com: ?lang=am picks the language, ?with=telegram / ?with=email opens that sign-in.
+  const q = new URLSearchParams(location.search), ql = q.get("lang"), qw = q.get("with");
+  if (ql && LANGS.some(l => l[0] === ql)) lang = ql;
+  if (ql || qw) { q.delete("lang"); q.delete("with"); try { history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "")); } catch (e) {} }
   if (getSession()) { afterSession(); return; }
+  if (qw === "telegram") S.stage = "telegram"; else if (qw === "email") S.stage = "email"; else if (ql) S.stage = "welcome";
   render();
   try { const pend = JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); if (pend && Date.now() - pend.t < 600000) { S.stage = "telegram"; tgPoll(pend.verifier, pend.t); render(); } } catch (e) {}
 }

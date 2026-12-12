@@ -48,7 +48,7 @@ export function HomeScreen({ lang }: { lang: (typeof LANGS)[number] }) {
       <div className="mt-1 rounded-[20px] bg-indigo p-4 text-white"><p className="max-w-[80%] font-display text-[19px] font-bold leading-tight">{lang.hero}</p><span className="mt-4 inline-block h-2 w-16 rounded bg-white/50" /></div>
       <div className="mt-3 grid grid-cols-3 gap-2">{[[4, lang.likes], [2, lang.matches], [1, lang.unread]].map(([n, l]) => <div key={String(l)} className="rounded-2xl bg-lilac p-2.5"><p className="text-[19px] font-bold leading-none">{n}</p><p className="mt-1 text-[10px] leading-tight text-soft">{l}</p></div>)}</div>
       <div className="mt-4 flex items-baseline justify-between gap-2"><p className="text-[15px] font-bold leading-tight">{lang.picks}</p><p className="shrink-0 text-[11px] font-semibold text-indigo">{lang.all}</p></div>
-      <div className="mt-2.5 grid grid-cols-2 gap-2.5">{[1, 2].map((l) => <Portrait key={l} look={l} className="h-[260px] w-full rounded-2xl" />)}</div>
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5">{[1, 2].map((l) => <img key={l} src={`/hero/pick-${l}.jpg`} alt="" width={400} height={824} loading="lazy" className="h-[260px] w-full rounded-2xl object-cover" />)}</div>
     </div>
   );
 }
@@ -83,7 +83,7 @@ export function ProfileScreen() {
 export function PlusScreen() {
   return (
     <div className="-mt-8 flex min-h-0 flex-1 flex-col items-center bg-indigo px-5 pt-16 text-white">
-      <Mark size={48} /><p className="mt-2 font-display text-[27px] font-bold">tebesa plus</p>
+      <Mark size={60} /><p className="mt-2 font-display text-[27px] font-bold">Tebesa Plus</p>
       <ul className="mt-7 w-full space-y-4 text-[14px] font-semibold">{["See who likes you", "Unlimited likes", "Rewind your last swipe", "3 messages a day", "Ghost Mode"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-white/18"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden><path d="m5 12 5 5 9-10" /></svg></span>{t}</li>)}</ul>
     </div>
   );

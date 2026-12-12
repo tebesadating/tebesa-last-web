@@ -6,6 +6,7 @@ import { Accordion, GetButtons, Plans, Reveal, Tibeb } from "../components/ui";
 import { LANGS, STARTERS } from "../data";
 import { PAGE_FAQ } from "../seo";
 import { CityGrid } from "./Guides";
+import { locale } from "../i18n";
 
 function Hero() {
   return (
@@ -35,7 +36,7 @@ function Languages() {
           <h2 className="h2">Flirt in the language you think in</h2>
           <p className="lead mt-6 text-soft">Tebesa speaks six. Choose one and watch the app change.</p>
           <div className="mt-9 grid max-w-[520px] grid-cols-2 gap-3" role="group" aria-label="Choose a language">
-            {LANGS.map((l, n) => <button key={l.code} aria-pressed={i === n} onClick={() => setI(n)} className={`min-h-[60px] rounded-2xl px-4 text-left text-[18px] font-semibold transition-colors ${i === n ? "bg-indigo text-white" : "bg-lilac hover:bg-[#e2dbff]"}`}>{l.name}</button>)}
+            {LANGS.map((l, n) => <button key={l.code} aria-pressed={i === n} onClick={() => setI(n)} className={`min-h-[60px] rounded-2xl px-4 text-start text-[18px] font-semibold transition-colors ${i === n ? "bg-indigo text-white" : "bg-lilac hover:bg-[#e2dbff]"}`}>{l.name}</button>)}
           </div>
         </Reveal>
         <Reveal delay={120} className="flex justify-center"><Phone><HomeScreen lang={LANGS[i]} /></Phone></Reveal>
@@ -71,12 +72,12 @@ function Features() {
 
 function Starters() {
   const rail = useRef<HTMLDivElement>(null);
-  const go = (d: number) => rail.current?.scrollBy({ left: d * 380, behavior: "smooth" });
+  const go = (d: number) => rail.current?.scrollBy({ left: d * 380 * (locale().rtl ? -1 : 1), behavior: "smooth" });
   return (
     <section className="band overflow-hidden">
       <div className="wrap mb-10 flex flex-wrap items-end justify-between gap-6">
         <h2 className="h2 max-w-[15ch]">Better than “hi dear”</h2>
-        <div className="flex gap-3">{([[-1, "Previous", "m15 5-7 7 7 7"], [1, "Next", "m9 5 7 7-7 7"]] as [number, string, string][]).map(([d, l, p]) => <button key={l} aria-label={l} onClick={() => go(d)} className="grid h-14 w-14 place-items-center rounded-full bg-lilac transition-colors hover:bg-indigo hover:text-white"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={p} /></svg></button>)}</div>
+        <div className="flex gap-3">{([[-1, "Previous", "m15 5-7 7 7 7"], [1, "Next", "m9 5 7 7-7 7"]] as [number, string, string][]).map(([d, l, p]) => <button key={l} aria-label={l} onClick={() => go(d)} className="grid h-14 w-14 place-items-center rounded-full bg-lilac transition-colors hover:bg-indigo hover:text-white"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="rtl:-scale-x-100" aria-hidden><path d={p} /></svg></button>)}</div>
       </div>
       <div ref={rail} className="rail" tabIndex={0} role="region" aria-label="Conversation starters">
         {STARTERS.map((s) => <figure key={s.q} className="flex min-h-[380px] w-[min(360px,82vw)] flex-col justify-between rounded-[28px] p-8" style={{ background: s.bg, color: s.fg }}><p className="font-display text-[36px] font-bold leading-[1.08] tracking-tight">{s.q}</p><figcaption className="text-[18px] opacity-90">{s.why}</figcaption></figure>)}
