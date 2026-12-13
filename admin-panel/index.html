@@ -120,10 +120,15 @@
   .login .box { background:var(--surface); border-radius:28px; padding:32px; width:min(400px,100%); }
   .demo { font-size:12px; color:var(--muted); background:var(--chip); padding:10px 12px; border-radius:12px; margin-top:16px; line-height:17px; }
   @media (max-width:900px) { .side { width:72px; padding:18px 8px; } .side .lbl, .brand div, .me div, .nav .sec, .nav a .ct { display:none; } .split { grid-template-columns:1fr; } .search { width:auto; flex:1; } .top h1 { display:none; } }
+  /* Phones (e.g. inside Telegram): narrower menu, one column, nothing wider than the screen */
+  @media (max-width:560px) { .side { width:56px; padding:14px 6px; } .content { padding:16px 12px 32px; }
+    .grid[style*="minmax"] { grid-template-columns:1fr !important; } .kpis { grid-template-columns:1fr 1fr; }
+    .card { min-width:0; } table { display:block; overflow-x:auto; } }
 </style>
 </head>
 <body>
 <div id="root"></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
 /* =====================================================================================
    Tebesa admin panel (demo data). Every action below maps to a Supabase call later:
@@ -580,6 +585,15 @@ const SB_URL = "https://wisemrodjophhzcnkmst.supabase.co";
 const SB_KEY = "sb_publishable_lfGEMbXwTAxXBTATVFnFxA_SItmRBs2";   // public key, same as tebesa-web
 const GATEWAY = SB_URL + "/functions/v1/tebesa-gateway";
 const SESSION_KEY = "tebesa-admin-session", PENDING_KEY = "tebesa-admin-login-pending";
+// Opened from the Admin panel button inside the Tebesa bot: Telegram already says who you are, so no sign-in is needed.
+// The server checks that this Telegram account is an admin, exactly as for the old admin page.
+const TGW = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+const BOT_APP = "https://tebesadating.github.io/tebesa-last-bot/";
+async function tgCall(api_action, rest) {
+  const r = await fetch(SB_URL + "/functions/v1/rapid-processor", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+    body: JSON.stringify({ initData: TGW.initData, action: api_action, ...rest }) });
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
 const LV = { msg: "", code: "", url: "", timer: null, total: 0, today: 0,
   pay: { status: "pending", items: [], counts: { pending: 0, approved: 0, rejected: 0 }, sel: null, loaded: false, busy: false } };
 const PLAN_OF = { daily: "day", weekly: "week", monthly: "month" };
@@ -589,7 +603,7 @@ async function gw(body) {
 }
 const getSession = () => { try { const s = localStorage.getItem(SESSION_KEY) || ""; return /^[a-f0-9]{64}$/.test(s) ? s : ""; } catch (e) { return ""; } };
 async function adminCall(api_action, rest = {}) {
-  const r = await gw({ action: "call", session: getSession(), fn: "rapid-processor", api_action, ...rest });
+  const r = TGW ? await tgCall(api_action, rest) : await gw({ action: "call", session: getSession(), fn: "rapid-processor", api_action, ...rest });
   if (r.status === 401) { liveOut("Please sign in again."); throw new Error("unauthorized"); }
   if (r.status === 403) { liveOut("This Telegram account is not a Tebesa admin."); throw new Error("forbidden"); }
   if (r.status >= 400) throw new Error(r.j.error || "http_" + r.status);
@@ -749,7 +763,10 @@ function liveInstall() {
 }
 if (LIVE_MODE) {
   liveInstall();
-  if (getSession()) liveEnter();
+  if (TGW) {
+    try { TGW.ready(); TGW.expand(); TGW.BackButton.show(); TGW.BackButton.onClick(() => { location.href = BOT_APP; }); } catch (e) {}
+    liveEnter();
+  } else if (getSession()) liveEnter();
   else {
     render();
     try { const p = JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); if (p && Date.now() - p.t < 600000) tgPoll(p.verifier, p.t).then(render); } catch (e) {}
