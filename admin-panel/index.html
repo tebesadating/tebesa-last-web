@@ -578,7 +578,7 @@ document.addEventListener("click", e => { if (e.target.closest("#csv")) {
    LIVE MODE (Supabase). Add ?demo to the address for the sample data.
    What the server offers admins today (rapid-processor, admin_* actions, Telegram admin IDs only):
    receipts list / approve / reject, give / remove Gold, and the new-users list. All of these are live.
-   Reports, verification, suspend/ban, settings and the audit log have no server action yet.
+   Reports, verification, suspend/ban, prices and the audit log: see LIVE MODE part 2 (tebesa-mod).
    ===================================================================================== */
 const LIVE_MODE = !new URLSearchParams(location.search).has("demo");
 const SB_URL = "https://wisemrodjophhzcnkmst.supabase.co";
@@ -761,8 +761,268 @@ function liveInstall() {
   // Demo lists must never show in live mode.
   payments.splice(0); reports.splice(0); verifs.splice(0); audit.splice(0); users.splice(0);
 }
+/* =====================================================================================
+   LIVE MODE, part 2 (2026-12-13): everything goes through the tebesa-mod server function.
+   Reports, verification, users (search, filters, suspend / ban / restore, verified badge, photo removal),
+   prices and the audit log are live. Every change is recorded in the audit log on the server.
+   ===================================================================================== */
+const MOD_URL = SB_URL + "/functions/v1/tebesa-mod";
+function liveInstall2() {
+async function modCall(action, rest) {
+  const auth = TGW ? { initData: TGW.initData } : { session: getSession() };
+  const r = await fetch(MOD_URL, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+    body: JSON.stringify({ ...auth, action, ...rest }) });
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+adminCall = async function (api_action, rest = {}) {
+  const r = await modCall(api_action, rest);
+  if (r.status === 401) { liveOut("Please sign in again."); throw new Error("unauthorized"); }
+  if (r.status === 403) { liveOut("This Telegram account is not a Tebesa admin."); throw new Error("forbidden"); }
+  if (r.status >= 400) throw new Error(r.j.error || "http_" + r.status);
+  return r.j;
+};
+Object.assign(LV, {
+  rep: { status: "open", items: [], counts: { open: 0, resolved: 0 }, sel: null, loaded: false, busy: false },
+  usr: { filter: "all", items: [], loaded: false, busy: false, key: "" },
+  ver: { items: [], recent: [], verified: 0, sel: null, loaded: false, busy: false },
+  set: { plans: [], free: 20, admins: 0, loaded: false, busy: false },
+  aud: { loaded: false, busy: false },
+});
+const ERR = { cannot_restrict_admin: "Admins can't be suspended or banned.", already_processed: "Someone already handled this.", user_not_found: "This account no longer exists.", bad_price: "Prices must be whole numbers from 1." };
+const fail = (what, e) => toast(ERR[e.message] || `Could not ${what} (${e.message})`);
+const pic = (url, size = 40, name = "") => url
+  ? `<span class="ava" style="width:${size}px;height:${size}px;display:inline-block"><img src="${esc(url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></span>`
+  : `<span class="ava" style="width:${size}px;height:${size}px;display:inline-grid;place-items:center;background:var(--chip);font-weight:700;font-size:${Math.round(size / 2.4)}px">${esc((name || "?")[0].toUpperCase())}</span>`;
+const vbadge = v => v ? ` <span style="color:#38BDF8" title="Verified">${svg(I.verify, 16)}</span>` : "";
+const acct = tid => tid && Number(tid) < 4.5e15 ? "Telegram ID " + tid : "Email account";
+const until = d => d ? date(Date.parse(d)) : "";
+const DAYS = ["1 day", "3 days", "7 days", "30 days"];
+const load = async (key, fn) => { const S = LV[key]; if (S.busy) return; S.busy = true; try { await fn(S); S.loaded = true; } catch (e) { if (!["unauthorized", "forbidden"].includes(e.message)) toast("Could not load (" + e.message + ")"); } S.busy = false; render(); };
+
+/* ---- counts on the menu and the overview ---- */
+pend.reports = () => LV.rep.counts.open || 0;
+pend.verif = () => LV.ver.loaded ? LV.ver.items.length : 0;
+liveLoadUsers = async function () {
+  const out = await adminCall("admin_users", { limit: 200 });
+  LV.total = out.total || 0; LV.today = (out.users || []).filter(u => Date.now() - Date.parse(u.at) < 864e5).length;
+  LV.usr.items = out.users || []; LV.usr.loaded = true; LV.usr.key = "all|";
+  loadReports(true);
+};
+const loadReports = quiet => load("rep", async R => {
+  const out = await adminCall("admin_reports", { status: R.status });
+  R.items = out.items || []; R.counts = out.counts || R.counts;
+  if (!R.items.find(x => x.id === R.sel)) R.sel = R.items[0]?.id || null;
+});
+overview = function () {
+  if (!LV.ver.loaded && !LV.ver.busy) loadVerif();
+  const k = (go, color, icon, v, l, d) => `<div class="card kpi link" data-go="${go}"><span class="i" style="background:${color}22;color:${color}">${svg(icon)}</span><div class="v">${v}</div><div class="l">${l}</div><div class="d">${d}</div></div>`;
+  return `<div class="grid kpis">
+    ${k("payments", "#F5A524", I.pay, LV.pay.loaded ? (LV.pay.counts.pending ?? 0) : "…", "Receipts to check", "Telebirr receipts")}
+    ${k("reports", "#E5484D", I.flag, LV.rep.loaded ? (LV.rep.counts.open ?? 0) : "…", "Open reports", "From people using Tebesa")}
+    ${k("verif", "#38BDF8", I.verify, LV.ver.loaded ? LV.ver.verified : "…", "Verified profiles", LV.ver.loaded ? LV.ver.items.length + " waiting for a check" : "")}
+    ${k("users", "#64748B", I.users, LV.total.toLocaleString(), "Total users", "+" + LV.today + " in the last 24 h")}</div>`;
+};
+
+/* ---- Reports ---- */
+repView = function () {
+  const R = LV.rep;
+  if (!R.loaded) { loadReports(); return `<div class="card empty"><b>Loading reports…</b></div>`; }
+  const tabs = ["open", "resolved"].map(s => `<button class="tab ${R.status === s ? "on" : ""}" data-f="${s}">${s === "open" ? "Open" : "Resolved"} · ${R.counts[s] ?? 0}</button>`).join("");
+  const r = R.items.find(x => x.id === R.sel);
+  let detail = `<div class="card empty">${svg(I.check, 40)}<b>No reports here</b>Reports from people using Tebesa appear in this queue.</div>`;
+  if (r) {
+    const bad = r.reported, by = r.reporter;
+    detail = `<div class="card"><div class="ch"><span class="pill ${/scam|money/i.test(r.reason) ? "p-bad" : "p-pend"}">${esc(r.reason)}</span><span class="muted small">${ago(Date.parse(r.at))}</span><span style="flex:1"></span>${statusPill(r.status === "open" ? "open" : "resolved")}</div>
+      <div class="pair" style="grid-template-columns:1fr 1fr">
+        <div class="fact" ${bad.telegram_id ? `data-user="${bad.id}" style="cursor:pointer"` : ""}><small>Reported person</small><div class="who" style="margin-top:6px">${pic(bad.image, 44, bad.name)}<div><b>${esc(bad.name)}${bad.age ? ", " + bad.age : ""}${vbadge(bad.verified)}</b><span>${statusPill(bad.status || "active")}</span></div></div></div>
+        <div class="fact" ${by ? `data-user="${by.id}" style="cursor:pointer"` : ""}><small>Reported by</small><div class="who" style="margin-top:6px">${pic(by?.image, 44, by?.name)}<div><b>${esc(by?.name || "Deleted account")}</b><span>${esc(by ? acct(by.telegram_id) : "")}</span></div></div></div></div>
+      ${bad.reports_total > 1 ? `<div class="warn" style="margin-top:12px">${svg(I.warn)}<span>${esc(bad.name)} has been reported ${bad.reports_total} times in total.</span></div>` : ""}
+      ${r.details ? `<label class="f">What they said</label><div class="fact" style="font-size:15px">“${esc(r.details)}”</div>` : ""}
+      ${r.status === "open" ? `<div class="acts"><button class="btn out" id="dismiss">Dismiss</button><button class="btn out" id="warnU">${svg(I.chat, 18)}Warn</button>
+        <button class="btn bad" id="suspend">Suspend</button><button class="btn bad" id="ban">${svg(I.block, 18)}Ban</button></div>
+        <div class="muted small" style="margin-top:10px">Warn, Suspend and Ban close every open report about ${esc(bad.name)}. Dismiss closes only this one.</div>`
+      : `<div class="warn good" style="margin-top:14px">${svg(I.check)}<span>${esc(r.outcome || "Resolved")}${r.note ? " · “" + esc(r.note) + "”" : ""}${r.resolved_at ? " · " + date(Date.parse(r.resolved_at)) : ""}</span></div>`}</div>`;
+  }
+  return `<div class="tabs">${tabs}<span style="flex:1"></span><button class="btn out" id="repReload">${R.busy ? "Loading…" : "Refresh"}</button></div>
+    <div class="split"><div class="card" style="padding:8px">${R.items.map(x => `<div class="qitem ${x.id === R.sel ? "on" : ""}" data-r="${x.id}">${pic(x.reported.image, 40, x.reported.name)}
+      <div class="tx"><b>${esc(x.reported.name)}</b><span>${esc(x.reason)} · ${ago(Date.parse(x.at))}</span></div>${x.reported.reports_total > 1 ? `<span class="pill p-bad">${x.reported.reports_total}</span>` : ""}</div>`).join("")
+      || `<div class="empty">No reports.</div>`}</div>${detail}</div>`;
+};
+wireRep = function () {
+  const R = LV.rep;
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { R.status = b.dataset.f; R.sel = null; R.loaded = false; render(); }));
+  document.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { R.sel = b.dataset.r; render(); }));
+  document.getElementById("repReload")?.addEventListener("click", () => loadReports());
+  const r = R.items.find(x => x.id === R.sel); if (!r || r.status !== "open") return;
+  const name = r.reported.name;
+  const close = async (outcome, extra, msg) => {
+    try { const out = await adminCall("admin_report_close", { report: r.id, outcome, ...extra }); toast(`${msg}${out.closed > 1 ? ` · ${out.closed} reports closed` : ""}`); }
+    catch (e) { fail("close the report", e); }
+    R.sel = null; loadReports(); LV.usr.loaded = false;
+  };
+  document.getElementById("dismiss")?.addEventListener("click", () => confirmBox("Dismiss this report?", "Nothing happens to " + name + ". The report moves to Resolved.", "Dismiss", "out", () => close("dismiss", {}, "Report dismissed")));
+  document.getElementById("warnU")?.addEventListener("click", () => choose("Send a warning", name + " gets a message from the Tebesa team in the app and on Telegram.",
+    ["Be respectful in messages", "Don't ask for money", "Respect boundaries when meeting", "Use real photos of yourself"], "Send warning", "pri", (c, n) => close("warn", { note: c + (n ? ". " + n : "") }, "Warning sent to " + name)));
+  document.getElementById("suspend")?.addEventListener("click", () => choose("Suspend " + name, "They can't use Tebesa and nobody sees their profile until the suspension ends. They get a message saying until when.",
+    DAYS, "Suspend", "bad", (c, n) => close("suspend", { days: parseInt(c), note: n || r.reason }, name + " suspended for " + c)));
+  document.getElementById("ban")?.addEventListener("click", () => confirmBox("Ban " + name + "?", "Their account is closed, their profile and chats are hidden from everyone, and they're signed out of the app and website. You can restore the account later from Users.", "Ban", "bad", () => close("ban", { note: r.reason }, name + " banned")));
+};
+
+/* ---- Verification: check new profiles' photos, add the verified badge, remove bad photos ---- */
+const loadVerif = () => load("ver", async V => {
+  const out = await adminCall("admin_verify_queue");
+  V.items = out.items || []; V.recent = out.recent || []; V.verified = out.verified || 0;
+  if (!V.items.find(x => x.id === V.sel)) V.sel = V.items[0]?.id || null;
+});
+const PHOTO_REASONS = ["it doesn't show your face clearly", "it isn't a photo of you", "it shows nudity or is too revealing", "it contains contact details or ads", "it looks like you may be under 18"];
+verView = function () {
+  const V = LV.ver;
+  if (!V.loaded) { loadVerif(); return `<div class="card empty"><b>Loading profiles…</b></div>`; }
+  const v = V.items.find(x => x.id === V.sel);
+  let detail = `<div class="card empty">${svg(I.verify, 40)}<b>All caught up</b>New profiles with photos appear here.</div>`;
+  if (v) detail = `<div class="card"><div class="ch"><div class="who" data-user="${v.id}" style="cursor:pointer">${pic(v.photos[0]?.url, 44, v.name)}<div><b>${esc(v.name)}${v.age ? ", " + v.age : ""}</b><span>${esc([v.gender, v.city].filter(Boolean).join(" · "))} · joined ${date(Date.parse(v.at))}</span></div></div><span style="flex:1"></span></div>
+      <p class="muted" style="margin:0 0 12px">Check that the photos show a real adult, the same person in each, and nothing against the rules. Remove any bad photo, then verify or skip.</p>
+      ${v.bio ? `<div class="fact" style="margin-bottom:12px">${esc(v.bio)}</div>` : ""}
+      <div class="grid" style="grid-template-columns:repeat(auto-fill, minmax(130px,1fr))">${v.photos.map(p => `<div class="ph"><img src="${esc(p.url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+        <button class="btn bad" data-delph="${p.id}" style="position:absolute;bottom:8px;inset-inline-end:8px;min-height:32px;padding:4px 10px;font-size:13px">Remove</button></div>`).join("")}</div>
+      <div class="acts"><button class="btn ok" id="vok">${svg(I.check, 18)}Verify · add badge</button><button class="btn out" id="vskip">Skip</button></div></div>`;
+  return `<div class="tabs"><span class="muted">${V.verified} verified · ${V.items.length} waiting</span><span style="flex:1"></span><button class="btn out" id="verReload">${V.busy ? "Loading…" : "Refresh"}</button></div>
+    <div class="split"><div class="card" style="padding:8px"><div class="muted small" style="padding:8px 10px">Waiting · ${V.items.length}</div>${V.items.map(x => `<div class="qitem ${x.id === V.sel ? "on" : ""}" data-ver="${x.id}">${pic(x.photos[0]?.url, 40, x.name)}<div class="tx"><b>${esc(x.name)}</b><span>${x.photos.length} photo${x.photos.length > 1 ? "s" : ""} · ${ago(Date.parse(x.at))}</span></div></div>`).join("") || `<div class="empty">Nothing waiting.</div>`}
+      ${V.recent.length ? `<div class="muted small" style="padding:14px 10px 6px">Recently verified</div>${V.recent.map(x => `<div class="qitem" data-user="${x.id}">${pic("", 32, x.name)}<div class="tx"><b>${esc(x.name)}</b><span>${date(Date.parse(x.verified_at))}</span></div>${statusPill("approved")}</div>`).join("")}` : ""}</div>${detail}</div>`;
+};
+wireVer = function () {
+  const V = LV.ver;
+  document.querySelectorAll("[data-ver]").forEach(b => b.addEventListener("click", () => { V.sel = b.dataset.ver; render(); }));
+  document.getElementById("verReload")?.addEventListener("click", () => { V.loaded = false; render(); });
+  const v = V.items.find(x => x.id === V.sel); if (!v) return;
+  document.getElementById("vok")?.addEventListener("click", async () => {
+    try { await adminCall("admin_verify", { user_id: v.id, verified: true }); toast(v.name + " is now verified ✓"); } catch (e) { fail("verify", e); }
+    V.sel = null; V.loaded = false; render(); });
+  document.getElementById("vskip")?.addEventListener("click", () => { const i = V.items.indexOf(v); V.items.splice(i, 1); V.sel = V.items[i]?.id || V.items[0]?.id || null; render(); });
+  document.querySelectorAll("[data-delph]").forEach(b => b.addEventListener("click", () => choose("Remove this photo?", v.name + " is told why and asked to add a better photo.", PHOTO_REASONS, "Remove photo", "bad",
+    async reason => { try { await adminCall("admin_photo_remove", { photo_id: b.dataset.delph, reason }); toast("Photo removed"); } catch (e) { fail("remove the photo", e); } V.loaded = false; render(); }, false)));
+};
+
+/* ---- Users: search, filters, open the drawer ---- */
+const loadUsers = () => load("usr", async S => {
+  const out = await adminCall("admin_users", { filter: S.filter, q, limit: 200 });
+  S.items = out.users || []; S.key = S.filter + "|" + q; if (out.total) LV.total = out.total;
+});
+userView = function () {
+  const S = LV.usr;
+  if (!S.loaded || S.key !== S.filter + "|" + q) { loadUsers(); if (!S.items.length) return `<div class="card empty"><b>Loading users…</b></div>`; }
+  const tabs = [["all", "All"], ["plus", "Tebesa Plus"], ["verified", "Verified"], ["reported", "Reported"], ["restricted", "Suspended / banned"]].map(([f, l]) =>
+    `<button class="tab ${S.filter === f ? "on" : ""}" data-f="${f}">${l}</button>`).join("");
+  return `<div class="tabs">${tabs}${q ? `<button class="tab" id="clearq">Search: “${esc(q)}” ✕</button>` : ""}<span style="flex:1"></span><span class="muted small">${S.busy ? "Loading…" : S.items.length + " shown"}</span></div>
+    <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>User</th><th>Age</th><th>Location</th><th>Joined</th><th>Plan</th><th>Reports</th><th>Status</th></tr></thead>
+    <tbody>${S.items.map(u => `<tr class="clk" data-user="${u.id}"><td><div class="who">${pic(u.image, 36, u.name)}<div><b>${esc(u.name)}${vbadge(u.verified)}</b><span>${esc(u.username ? "@" + u.username : acct(u.telegram_id))}</span></div></div></td>
+      <td>${u.age ?? "—"}</td><td>${esc(u.city || "—")}</td><td>${date(Date.parse(u.at))}</td>
+      <td>${u.plus_until ? `<span class="pill p-info">Plus · until ${until(u.plus_until)}</span>` : `<span class="pill p-gray">Free</span>`}</td>
+      <td>${u.reports ? `<span class="pill p-bad">${u.reports}</span>` : `<span class="muted">0</span>`}</td><td>${statusPill(u.status)}</td></tr>`).join("")}</tbody></table>
+    ${S.items.length || S.busy ? "" : `<div class="empty"><b>No users found</b>Try another search or filter. Search by name or by Telegram ID.</div>`}</div>`;
+};
+wireUsers = function () {
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { LV.usr.filter = b.dataset.f; render(); }));
+  document.getElementById("clearq")?.addEventListener("click", () => { q = ""; render(); });
+};
+openUser = async function (id) {
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<div class="scrim" id="dscrim"></div><div class="drawer"><div class="dh"><h3>User details</h3><button class="icb" id="dclose">${svg(I.close)}</button></div><div class="db"><div class="empty">Loading…</div></div></div>`;
+  document.body.appendChild(wrap);
+  const shut = () => { wrap.remove(); render(); };
+  wrap.querySelector("#dscrim").addEventListener("click", shut); wrap.querySelector("#dclose").addEventListener("click", shut);
+  const refreshLists = () => { LV.usr.loaded = false; LV.rep.loaded = false; LV.ver.loaded = false; };
+  const draw = async () => {
+    let d; try { d = await adminCall("admin_user", { user_id: id }); } catch (e) { wrap.querySelector(".db").innerHTML = `<div class="empty">${esc(ERR[e.message] || "Could not load (" + e.message + ")")}</div>`; return; }
+    const u = d.user, $ = s => wrap.querySelector(s);
+    $(".db").innerHTML = `<div style="display:flex;gap:16px;align-items:center">${pic(d.photos[0]?.url, 84, u.name)}<div><div style="font-size:22px;font-weight:700">${esc(u.name)}${u.age ? ", " + u.age : ""}${vbadge(u.verified)}</div>
+        <div class="muted">${esc([u.gender, u.city, u.country].filter(Boolean).join(" · "))}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${statusPill(u.status)}${u.plus_until ? `<span class="pill p-info">Plus until ${until(u.plus_until)}</span>` : `<span class="pill p-gray">Free</span>`}${u.is_admin ? `<span class="pill p-info">Admin</span>` : ""}</div></div></div>
+      <div class="facts"><div class="fact"><small>Account</small><b>${esc(acct(u.telegram_id))}${u.username ? " · @" + esc(u.username) : ""}</b></div><div class="fact"><small>Email</small><b>${esc(u.email || "Not added")}</b></div>
+        <div class="fact"><small>Joined</small><b>${date(Date.parse(u.at))}</b></div><div class="fact"><small>Last seen</small><b>${u.last_seen ? ago(Date.parse(u.last_seen)) : "—"}</b></div>
+        <div class="fact"><small>Likes received · sent</small><b>${u.likes_received} · ${u.likes_sent}</b></div><div class="fact"><small>Religion · looking for</small><b>${esc(u.religion || "—")} · ${esc(u.interested_in || "—")}</b></div></div>
+      ${u.status === "suspended" ? `<div class="warn">${svg(I.warn)}<span>Suspended until ${until(u.suspended_until)}${u.status_reason ? " · " + esc(u.status_reason) : ""}</span></div>` : ""}
+      ${u.status === "banned" ? `<div class="warn">${svg(I.block)}<span>Banned${u.status_reason ? " · " + esc(u.status_reason) : ""}</span></div>` : ""}
+      ${u.bio ? `<label class="f">Bio</label><div class="fact">${esc(u.bio)}</div>` : ""}
+      <label class="f">Photos · ${d.photos.length}</label>${d.photos.length ? `<div class="grid" style="grid-template-columns:repeat(3,1fr)">${d.photos.map(p => `<div class="ph"><img src="${esc(p.url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><button class="btn bad" data-delph="${p.id}" style="position:absolute;bottom:6px;inset-inline-end:6px;min-height:28px;padding:2px 8px;font-size:12px">Remove</button></div>`).join("")}</div>` : `<div class="muted small">No photos.</div>`}
+      <label class="f">Tebesa Plus</label><div class="acts" style="margin-top:0">
+        <select class="field" id="gdays" style="width:auto"><option value="1">1 day</option><option value="7">1 week</option><option value="30" selected>1 month</option><option value="90">3 months</option></select>
+        <button class="btn pri" id="grant">Give Plus</button>${u.plus_until ? `<button class="btn out" id="revoke">Remove Plus</button>` : ""}</div>
+      <label class="f">Account</label><div class="acts" style="margin-top:0">
+        <button class="btn out" id="tver">${svg(I.verify, 18)}${u.verified ? "Remove verified badge" : "Mark as verified"}</button>
+        ${u.is_admin ? "" : u.status === "active" ? `<button class="btn out" id="susp">Suspend</button><button class="btn bad" id="ban">Ban</button>` : `<button class="btn ok" id="restore">Restore account</button>`}</div>
+      <label class="f">Payments · ${d.payments.length}</label>${d.payments.length ? d.payments.map(p => `<div class="lrow"><div style="flex:1"><b>${esc((PLANS[PLAN_OF[p.plan_id]] || { name: p.plan_id }).name)} · ${p.currency === "ETB" ? birr(p.amount) : esc(p.amount + " " + p.currency)}</b><div class="muted small">${esc(p.method)} · ${ago(Date.parse(p.created_at))}</div></div>${statusPill(p.status)}</div>`).join("") : `<div class="muted small">No payments yet.</div>`}
+      <label class="f">Reports about this person · ${d.reports.length}</label>${d.reports.length ? d.reports.map(r => `<div class="lrow"><div style="flex:1"><b>${esc(r.reason)}</b><div class="muted small">${ago(Date.parse(r.created_at))}${r.outcome ? " · " + esc(r.outcome) : ""}</div></div>${statusPill(r.status === "open" ? "open" : "resolved")}</div>`).join("") : `<div class="muted small">No reports.</div>`}`;
+    const tid = Number(u.telegram_id), act = async (call, args, ok) => { try { await adminCall(call, args); toast(ok); } catch (e) { fail("do that", e); } refreshLists(); draw(); };
+    $("#grant").addEventListener("click", () => { const n = +$("#gdays").value;
+      confirmBox("Give Tebesa Plus?", `${u.name} gets ${n} day${n > 1 ? "s" : ""} of Plus, added on top of any Plus they already have. They get a notification.`, "Give Plus", "pri", () => act("admin_grant", { telegram_id: tid, days: n }, "Plus given to " + u.name)); });
+    $("#revoke")?.addEventListener("click", () => confirmBox("Remove Tebesa Plus?", u.name + " goes back to the free plan right away.", "Remove", "bad", () => act("admin_revoke", { telegram_id: tid }, "Plus removed")));
+    $("#tver").addEventListener("click", () => act("admin_verify", { user_id: u.id, verified: !u.verified }, u.verified ? "Verified badge removed" : u.name + " is now verified ✓"));
+    $("#susp")?.addEventListener("click", () => choose("Suspend " + u.name, "They can't use Tebesa and nobody sees their profile until the suspension ends. They get a message saying until when.", DAYS, "Suspend", "bad",
+      (c, n) => act("admin_set_status", { user_id: u.id, status: "suspended", days: parseInt(c), reason: n }, u.name + " suspended for " + c)));
+    $("#ban")?.addEventListener("click", () => choose("Ban " + u.name + "?", "Their account is closed, their profile and chats are hidden, and they're signed out of the app and website. You can restore it later.",
+      ["Scam or asking for money", "Fake profile", "Harassment or threats", "Under 18", "Other"], "Ban", "bad", (c, n) => act("admin_set_status", { user_id: u.id, status: "banned", reason: c + (n ? " - " + n : "") }, u.name + " banned")));
+    $("#restore")?.addEventListener("click", () => confirmBox("Restore " + u.name + "'s account?", "They can use Tebesa again right away and get a message saying so.", "Restore", "ok", () => act("admin_set_status", { user_id: u.id, status: "active" }, "Account restored")));
+    wrap.querySelectorAll("[data-delph]").forEach(b => b.addEventListener("click", () => choose("Remove this photo?", u.name + " is told why and asked to add a better photo.", PHOTO_REASONS, "Remove photo", "bad",
+      reason => act("admin_photo_remove", { photo_id: b.dataset.delph, reason }, "Photo removed"), false)));
+  };
+  draw();
+};
+
+/* ---- Settings: prices ---- */
+const loadSet = () => load("set", async S => { const out = await adminCall("admin_settings"); S.plans = out.plans || []; S.free = out.free_daily_swipes; S.admins = out.admins; });
+const PLAN_LABEL = { daily: "1 day", weekly: "1 week", monthly: "1 month" };
+setView = function () {
+  const S = LV.set;
+  if (!S.loaded) { loadSet(); return `<div class="card empty"><b>Loading settings…</b></div>`; }
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(340px,1fr))">
+    <div class="card"><div class="ch"><h3>Tebesa Plus prices</h3><span class="muted small">Used by the bot, the app and the website right away</span></div>
+      <table><thead><tr><th>Plan</th><th>Birr</th><th>Telegram Stars</th><th>On</th></tr></thead><tbody>${S.plans.map(p => `<tr>
+        <td><b>${esc(PLAN_LABEL[p.id] || p.id)}</b><div class="muted small">${p.days} day${p.days > 1 ? "s" : ""}</div></td>
+        <td><input class="field" type="number" min="1" step="1" data-pid="${esc(p.id)}" data-k="price_etb" value="${p.price_etb}" style="width:100%;max-width:110px;min-width:64px"></td>
+        <td><input class="field" type="number" min="1" step="1" data-pid="${esc(p.id)}" data-k="price_stars" value="${p.price_stars}" style="width:100%;max-width:110px;min-width:64px"></td>
+        <td><input type="checkbox" data-pid="${esc(p.id)}" data-k="active" ${p.active ? "checked" : ""}></td></tr>`).join("")}</tbody></table>
+      <div class="acts" style="justify-content:flex-end"><button class="btn pri" id="saveSet">Save prices</button></div></div>
+    <div class="card"><div class="ch"><h3>Fixed settings</h3></div>
+      <div class="lrow"><div style="flex:1"><b>telebirr number</b><div class="muted small">Shown on the payment page of the apps</div></div><b>${esc(settings.telebirr)}</b></div>
+      <div class="lrow"><div style="flex:1"><b>Support on Telegram</b><div class="muted small">For receipts and questions</div></div><b>${esc(settings.telegram)}</b></div>
+      <div class="lrow"><div style="flex:1"><b>Free swipes per day</b><div class="muted small">Tebesa Plus is unlimited</div></div><b>${esc(S.free)}</b></div>
+      <div class="lrow"><div style="flex:1"><b>Admins</b><div class="muted small">Telegram accounts in the server setting ADMIN_TELEGRAM_IDS</div></div><b>${esc(S.admins)}</b></div>
+      <div class="muted small" style="margin-top:12px;line-height:18px">These are set in the apps and on the server, not from this panel. Ask your developer to change them.</div></div></div>`;
+};
+wireSet = function () {
+  document.getElementById("saveSet")?.addEventListener("click", () => {
+    const S = LV.set, changed = [];
+    for (const p of S.plans) {
+      const get = k => document.querySelector(`[data-pid="${p.id}"][data-k="${k}"]`);
+      const next = { price_etb: Math.floor(+get("price_etb").value), price_stars: Math.floor(+get("price_stars").value), active: get("active").checked };
+      if (next.price_etb !== p.price_etb || next.price_stars !== p.price_stars || next.active !== p.active) changed.push([p, next]);
+    }
+    if (!changed.length) { toast("Nothing changed"); return; }
+    confirmBox("Save new prices?", changed.map(([p, n]) => `${PLAN_LABEL[p.id] || p.id}: ${n.price_etb} Birr, ${n.price_stars} Stars${n.active ? "" : " (turned off)"}`).join(" · ") + ". People see the new prices right away.", "Save", "pri", async () => {
+      let ok = 0; for (const [p, n] of changed) { try { await adminCall("admin_plan_save", { id: p.id, ...n }); ok++; } catch (e) { fail("save " + p.id, e); } }
+      if (ok) toast("Prices saved"); S.loaded = false; render(); });
+  });
+};
+
+/* ---- Audit log (reuses the demo table and its CSV export) ---- */
+auditView = function () {
+  const A = LV.aud;
+  if (!A.loaded) { load("aud", async () => { const out = await adminCall("admin_audit", { limit: 300 });
+    audit.splice(0, audit.length, ...(out.items || []).map(r => ({ when: Date.parse(r.created_at), who: r.admin, what: r.action, target: [r.target, r.detail].filter(Boolean).join(" · ") }))); });
+    return `<div class="card empty"><b>Loading the audit log…</b></div>`; }
+  if (!audit.length) return `<div class="card empty">${svg(I.log, 40)}<b>Nothing yet</b>Every admin action (receipts, Plus, reports, bans, verification, prices) is recorded here.</div>`;
+  return `<div class="card" style="padding:0;overflow:auto"><div class="ch" style="padding:16px 16px 0"><h3>Every admin action is recorded</h3><button class="btn out" id="audReload">Refresh</button><button class="btn out" id="csv">${svg(I.dl, 18)}Export CSV</button></div>
+    <table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th></tr></thead><tbody>${audit.map(a => `<tr><td class="muted" title="${new Date(a.when).toLocaleString()}">${ago(a.when)}</td><td>${esc(a.who)}</td><td><b>${esc(a.what)}</b></td><td>${esc(a.target)}</td></tr>`).join("")}</tbody></table></div>`;
+};
+document.addEventListener("click", e => { if (e.target.closest("#audReload")) { LV.aud.loaded = false; render(); } });
+// Every change makes the audit log reload next time it is opened.
+const _adminCall2 = adminCall;
+adminCall = async function (a, rest) { const r = await _adminCall2(a, rest); if (!/^admin_(list|reports|users|user|verify_queue|settings|audit)$/.test(a)) LV.aud.loaded = false; return r; };
+}
+
 if (LIVE_MODE) {
   liveInstall();
+  liveInstall2();
   if (TGW) {
     try { TGW.ready(); TGW.expand(); TGW.BackButton.show(); TGW.BackButton.onClick(() => { location.href = BOT_APP; }); } catch (e) {}
     liveEnter();
