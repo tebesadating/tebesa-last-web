@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sway Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Tebesa Admin</title>
 <style>
   :root { --primary:#5B4CF0; --teal:#14B8A6; --amber:#F5A524; --rose:#E5484D; --slate:#64748B; --bg:#FAF8FF; --surface:#FFFFFF; --ink:#17162B;
           --muted:#6E6B85; --line:#ECE9F6; --chip:#F1EEFF; --grad:linear-gradient(135deg,#5B4CF0,#14B8A6); --prem:linear-gradient(135deg,#2B1F7A,#5B4CF0,#7C6CFF); }
@@ -128,6 +129,12 @@
 /* =====================================================================================
    Sway admin panel (demo data). Every action below maps to a Supabase call later:
    approve/reject receipt, review report, verify user, grant Plus, suspend/ban, settings.
+
+   The sample-data demo below only runs with ?demo in the address. Without it the page runs in LIVE MODE
+   (see "LIVE MODE" further down): real sign-in, and the SERVER decides who is an admin and checks the
+   admin role again on every admin action. Hiding or showing screens here protects nothing by itself,
+   because anyone can change the JavaScript. Never trust a role, flag or user id sent from this page,
+   and never put the service_role key in it. See README "Admin panel security".
    ===================================================================================== */
 const DAY = 864e5, NOW = Date.now();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -273,10 +280,298 @@ function confirmBox(title, body, label, cls, onOk) {
     (m, close) => { m.querySelector("#mc").addEventListener("click", close); m.querySelector("#mo").addEventListener("click", () => { close(); onOk(); }); });
 }
 
+/* =====================================================================================
+   LIVE MODE: the new admin design with the previous admin access (tebesa-web).
+   Sign in with a Tebesa account (email code or Telegram 4-digit code) -> tebesa-gateway session.
+   The server decides who is an admin: "status" must say is_admin, and every admin_* action on
+   rapid-processor checks it again on the server. This page grants nothing by itself.
+   Add ?demo to the address to see the old sample-data demo instead.
+   ===================================================================================== */
+const LIVE = !new URLSearchParams(location.search).has("demo");
+const SB_URL = "https://wisemrodjophhzcnkmst.supabase.co";
+const SB_KEY = "sb_publishable_lfGEMbXwTAxXBTATVFnFxA_SItmRBs2";   // public key, same as the website and app
+const GATEWAY = SB_URL + "/functions/v1/tebesa-gateway";
+const A_SESSION = "tebesa-admin-session", A_PENDING = "tebesa-admin-login-pending", A_CLEARED = "tebesa_admin_users_cleared";
+const TG_BOT = "tebesadating_bot", TG_LOGIN_APP = "login";
+const LV = {
+  stage: "boot", authMsg: "", busy: false, email: "", code: "", tgCode: "", tgUrl: "", timer: null, verifier: "",
+  status: null, plans: {}, counts: {}, tab: "pending", items: [], sel: null, loading: false, users: null, usersLoading: false,
+};
+const aGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const aSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+const aSession = () => { const s = aGet(A_SESSION); return /^[a-f0-9]{64}$/.test(s) ? s : ""; };
+async function aPost(url, body, auth = true, ms = 20000) {
+  const ctrl = new AbortController(), killer = setTimeout(() => ctrl.abort(), ms);
+  const headers = { "Content-Type": "application/json", apikey: SB_KEY }; if (auth) headers.Authorization = "Bearer " + SB_KEY;
+  try { const r = await fetch(url, { method: "POST", signal: ctrl.signal, headers, body: JSON.stringify(body) }); return { status: r.status, ok: r.ok, j: await r.json().catch(() => ({})) }; }
+  catch (e) { throw new Error(e && e.name === "AbortError" ? "timeout" : "network_error"); }
+  finally { clearTimeout(killer); }
+}
+async function adminApi(body) {
+  const session = aSession(); if (!session) { liveSignedOut(); throw new Error("unauthorized"); }
+  const { action, ...rest } = body;
+  const r = await aPost(GATEWAY, { action: "call", session, fn: "rapid-processor", api_action: action, ...rest });
+  if (r.status === 401) { liveSignedOut("Your session ended. Please sign in again."); throw new Error("unauthorized"); }
+  if (!r.ok) throw new Error(r.j.error || "http_" + r.status);
+  return r.j;
+}
+const aErr = e => ({ unauthorized: "Please sign in again.", forbidden: "This account is not allowed to do that.", not_admin: "This account is not a Tebesa admin.",
+  network_error: "No connection. Please try again.", timeout: "The server took too long. Please try again." })[e && e.message] || "Something went wrong (" + ((e && e.message) || e) + ").";
+const safeImg = u => { u = String(u ?? "").trim(); return /^(https:\/\/|data:image\/(jpeg|png|webp|gif);base64,)/i.test(u) ? u : ""; };
+const ts = iso => { const t = new Date(iso).getTime(); return isNaN(t) ? null : t; };
+const agoL = iso => { const t = ts(iso); if (t == null) return ""; const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); return h < 24 ? h + " h ago" : Math.round(h / 24) + " d ago"; };
+const PLAN_NAMES = { daily: "1 day", weekly: "1 week", monthly: "1 month", day: "1 day", week: "1 week", month: "1 month" };
+const planName = p => PLAN_NAMES[p] || String(p || "");
+const money = (n, cur) => (Number(n) || 0).toLocaleString("en-US") + " " + (cur === "ETB" || !cur ? "Birr" : cur);
+
+/* ---- sign-in (same flows as the website: email code, or Telegram with a 4-digit code) ---- */
+async function sha256Hex(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+function tgStop() { clearInterval(LV.timer); LV.timer = null; LV.verifier = ""; }
+async function tgPoll(verifier, startedAt) {
+  tgStop(); LV.verifier = verifier;
+  const token = (await sha256Hex(verifier)).slice(0, 48);
+  LV.tgCode = String(parseInt(token.slice(0, 8), 16) % 10000).padStart(4, "0"); LV.tgUrl = `https://t.me/${TG_BOT}/${TG_LOGIN_APP}?startapp=${token}`;
+  let busy = false;
+  const once = async () => {
+    if (busy || LV.verifier !== verifier) return;
+    if (Date.now() - startedAt > 600000) { tgStop(); LV.tgCode = ""; LV.authMsg = "Login timed out. Please try again."; aSet(A_PENDING, null); render(); return; }
+    busy = true;
+    try {
+      const r = await aPost(GATEWAY, { action: "login_poll", verifier, device: "web" });
+      if (r.j.ok && r.j.session) { tgStop(); LV.tgCode = ""; aSet(A_SESSION, r.j.session); aSet(A_PENDING, null); afterAdminSession(); }
+    } catch (e) {} finally { busy = false; }
+  };
+  LV.timer = setInterval(once, 2000); once();
+}
+async function afterAdminSession() {
+  LV.stage = "boot"; LV.authMsg = "Checking your admin access…"; render();
+  try { LV.status = await adminApi({ action: "status" }); }
+  catch (e) { if (e.message !== "unauthorized") { LV.stage = "login"; LV.authMsg = aErr(e); render(); } return; }
+  if (!LV.status.is_admin) { LV.stage = "notadmin"; render(); return; }
+  LV.plans = {}; (LV.status.plans || []).forEach(p => { if (p && p.id) LV.plans[p.id] = Number(p.price_etb) || null; });
+  LV.stage = "app"; authed = true; view = "overview"; render(); loadReceipts(); loadUsers();
+}
+function liveSignedOut(msg) { tgStop(); aSet(A_SESSION, null); authed = false; LV.stage = "login"; LV.authMsg = msg || ""; LV.status = null; render(); }
+async function liveLogout() {
+  const s = aSession(); liveSignedOut();
+  if (s) aPost(GATEWAY, { action: "session_end", session: s }).catch(() => {});
+}
+function liveLoginView() {
+  const brand = `<div class="brand" style="padding:0 0 18px"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span><div><b>Tebesa</b><small>Admin</small></div></div>`;
+  const msg = LV.authMsg ? `<div class="warn" style="margin-top:14px">${svg(I.warn)}<span>${esc(LV.authMsg)}</span></div>` : "";
+  let body;
+  if (LV.stage === "boot") body = `<h2 style="margin:0 0 4px">Tebesa admin</h2><p class="muted">${esc(LV.authMsg || "Loading…")}</p>`;
+  else if (LV.stage === "notadmin") body = `<h2 style="margin:0 0 4px">No admin access</h2><p class="muted" style="margin:0 0 8px">You're signed in, but this Tebesa account is not an admin. Ask the owner to give your account admin access, then sign in again.</p>
+    <button class="btn out" id="lout" style="width:100%;justify-content:center;margin-top:16px;height:48px">Sign out</button>`;
+  else if (LV.stage === "code") body = `<h2 style="margin:0 0 4px">Check your email</h2><p class="muted" style="margin:0 0 8px">We sent a 6-digit code to ${esc(LV.email)}.</p>
+    <label class="f">Code</label><input class="field" id="lcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" value="${esc(LV.code)}">
+    <button class="btn pri" id="lgo" style="width:100%;justify-content:center;margin-top:20px;height:48px" ${LV.busy ? "disabled" : ""}>${LV.busy ? "…" : "Sign in"}</button>
+    <button class="btn ghost" id="lback" style="width:100%;justify-content:center;margin-top:8px">Use another email</button>${msg}`;
+  else if (LV.stage === "telegram") body = `<h2 style="margin:0 0 4px">Sign in with Telegram</h2>
+    <p class="muted" style="margin:0 0 8px">Telegram is open. Type this code on the Tebesa page there:</p>
+    <div style="font-size:44px;font-weight:800;letter-spacing:.3em;text-align:center;margin:18px 0" id="ltgcode">${esc(LV.tgCode)}</div>
+    <p class="muted small" style="text-align:center">Waiting for Telegram…</p>
+    <button class="btn out" id="ltgopen" style="width:100%;justify-content:center;margin-top:12px;height:48px">Open Telegram again</button>
+    <button class="btn ghost" id="lback" style="width:100%;justify-content:center;margin-top:8px">Back</button>${msg}`;
+  else body = `<h2 style="margin:0 0 4px">Sign in</h2><p class="muted" style="margin:0 0 8px">For the Tebesa team. Use your own Tebesa account; only admin accounts can open the panel.</p>
+    <label class="f">Email</label><input class="field" id="lemail" type="email" maxlength="80" autocomplete="email" placeholder="name@example.com" value="${esc(LV.email)}">
+    <button class="btn pri" id="lsend" style="width:100%;justify-content:center;margin-top:16px;height:48px" ${LV.busy ? "disabled" : ""}>${LV.busy ? "…" : "Email me a code"}</button>
+    <div class="muted small" style="text-align:center;margin:14px 0">or</div>
+    <button class="btn out" id="ltg" style="width:100%;justify-content:center;height:48px">Continue with Telegram</button>${msg}`;
+  return `<div class="login"><div class="box">${brand}${body}</div></div>`;
+}
+function wireLiveLogin() {
+  const $ = id => document.getElementById(id);
+  $("lout")?.addEventListener("click", liveLogout);
+  $("lback")?.addEventListener("click", () => { tgStop(); aSet(A_PENDING, null); LV.stage = "login"; LV.authMsg = ""; LV.code = ""; render(); });
+  $("ltgopen")?.addEventListener("click", () => window.open(LV.tgUrl, "_blank", "noopener"));
+  const send = async () => {
+    LV.email = ($("lemail").value || "").trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(LV.email)) { LV.authMsg = "Please enter a valid email address."; render(); return; }
+    LV.busy = true; LV.authMsg = ""; render();
+    try {
+      // create_user:false: the admin panel never creates new accounts.
+      const r = await aPost(SB_URL + "/auth/v1/otp", { email: LV.email, create_user: false }, false);
+      if (r.ok) { LV.stage = "code"; LV.code = ""; }
+      else LV.authMsg = r.status === 429 ? "Please wait a minute before asking for a new code." : "Could not send a code. Use the email linked to your Tebesa account.";
+    } catch (e) { LV.authMsg = aErr(e); }
+    LV.busy = false; render();
+  };
+  $("lsend")?.addEventListener("click", send);
+  $("lemail")?.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+  const go = async () => {
+    LV.code = ($("lcode").value || "").replace(/\D/g, "");
+    if (LV.code.length !== 6 || LV.busy) { LV.authMsg = "Enter the 6-digit code from the email."; render(); return; }
+    LV.busy = true; LV.authMsg = ""; render();
+    try {
+      const v = await aPost(SB_URL + "/auth/v1/verify", { type: "email", email: LV.email, token: LV.code }, false);
+      if (!(v.ok && v.j.access_token)) { LV.authMsg = "That code is wrong or has expired."; return; }
+      const r = await aPost(GATEWAY, { action: "email_login", access_token: v.j.access_token, device: "web" });
+      if (!(r.j.ok && r.j.session)) { LV.authMsg = "Could not sign in. Please try again."; return; }
+      aSet(A_SESSION, r.j.session); LV.busy = false; afterAdminSession(); return;
+    } catch (e) { LV.authMsg = aErr(e); }
+    finally { if (LV.busy) { LV.busy = false; render(); } }
+  };
+  $("lgo")?.addEventListener("click", go);
+  $("lcode")?.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  $("ltg")?.addEventListener("click", async () => {
+    const verifier = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join(""), t0 = Date.now();
+    aSet(A_PENDING, JSON.stringify({ verifier, t: t0 }));
+    LV.authMsg = ""; LV.stage = "telegram"; await tgPoll(verifier, t0); render();
+    window.open(LV.tgUrl, "_blank", "noopener");
+  });
+}
+
+/* ---- data ---- */
+async function loadReceipts() {
+  LV.loading = true; if (view === "payments" || view === "overview") render();
+  try {
+    const r = await adminApi({ action: "admin_list", status: LV.tab });
+    LV.items = r.items || []; LV.counts = r.counts || LV.counts;
+    if (!LV.items.find(p => p.id === LV.sel)) LV.sel = LV.items[0]?.id ?? null;
+  } catch (e) { if (e.message !== "unauthorized") toast(aErr(e)); }
+  LV.loading = false; if (LV.stage === "app") render();
+}
+async function loadUsers() {
+  LV.usersLoading = true;
+  try { const since = aGet(A_CLEARED); LV.users = await adminApi({ action: "admin_new_users", since: since || undefined, limit: 100 }); }
+  catch (e) { if (e.message !== "unauthorized") toast(aErr(e)); }
+  LV.usersLoading = false; if (LV.stage === "app") render();
+}
+
+/* ---- views (same design as the demo) ---- */
+const LNAV = [["overview","Overview",I.dash],["payments","Payments",I.pay,"payments"],["users","New users & Plus",I.users]];
+function liveShell() {
+  const pendingN = Number(LV.counts.pending) || 0;
+  return `<div class="app"><aside class="side">
+      <div class="brand"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span>
+        <div><b>Tebesa</b><small>Admin</small></div></div>
+      <nav class="nav">${LNAV.map(([id, label, ic, cnt], i) => (i === 1 ? `<div class="sec">Queues</div>` : i === 2 ? `<div class="sec">Manage</div>` : "") +
+        `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span>${cnt && pendingN ? `<span class="ct">${pendingN}</span>` : ""}</a>`).join("")}</nav>
+      <div class="me"><span class="av">A</span><div style="flex:1"><b>Admin</b><span>Signed in</span></div><button class="icb" id="logout" title="Sign out">${svg(I.out)}</button></div></aside>
+    <section class="main"><div class="top"><h1>${LNAV.find(n => n[0] === view)[1]}</h1><span style="flex:1"></span>
+      <button class="icb" id="refresh" title="Refresh">${svg("M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z")}</button>
+      <button class="icb" id="theme" title="Dark mode">${svg(I.moon)}</button></div>
+      <div class="content" id="content">${({ overview: liveOverview, payments: livePayView, users: liveUsersView })[view]()}</div></section></div>`;
+}
+function liveOverview() {
+  const c = LV.counts, u = LV.users, kpi = (ic, col, v, l, d, link) => `<div class="card kpi ${link ? "link" : ""}" ${link ? `data-go="${link}"` : ""}><span class="i" style="background:${col}22;color:${col}">${svg(ic)}</span><div class="v">${v}</div><div class="l">${l}</div>${d ? `<div class="d">${d}</div>` : ""}</div>`;
+  const num = v => v == null ? "–" : Number(v).toLocaleString("en-US");
+  const pending = LV.tab === "pending" ? LV.items : [];
+  return `<div class="grid kpis">
+      ${kpi(I.pay, "#F5A524", num(c.pending), "Receipts to check", pending.length ? "Oldest " + agoL(pending.reduce((a, p) => (ts(p.at) ?? 1e15) < (ts(a.at) ?? 1e15) ? p : a, pending[0]).at) : "", "payments")}
+      ${kpi(I.check, "#14B8A6", num(c.approved), "Approved receipts", "", "payments")}
+      ${kpi(I.x, "#E5484D", num(c.rejected), "Rejected receipts", "", "payments")}
+      ${kpi(I.users, "#5B4CF0", u ? num(u.today) : "–", "Joined last 24 h", u ? num(u.total) + " new since last clear" : "", "users")}
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:16px">
+      <div class="card"><div class="ch"><h3>Needs attention</h3></div>${pending.length ? pending.slice(0, 6).map(p => `<div class="lrow" style="cursor:pointer" data-go="payments" data-pick="${esc(p.id)}">
+        <span class="kpi"><span class="i" style="background:#F5A52422;color:#F5A524;width:34px;height:34px">${svg(I.pay, 18)}</span></span><div style="flex:1"><b>Receipt from ${esc(p.name)}</b>
+        <div class="muted small">${esc(planName(p.plan))} · ${esc(money(p.amount, p.currency))} · ${esc(agoL(p.at))}</div></div>${svg("M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z")}</div>`).join("")
+        : `<div class="empty"><b>All clear</b>${LV.loading ? "Loading…" : "No receipts waiting."}</div>`}</div>
+      <div class="card"><div class="ch"><h3>Newest members</h3><button class="btn ghost" data-go="users">View all</button></div>
+        ${u && (u.users || []).length ? u.users.slice(0, 6).map(x => `<div class="lrow"><div style="flex:1"><b>${esc(x.name)}</b><div class="muted small">TG ${esc(x.telegram_id)}${x.city ? " · " + esc(x.city) : ""}</div></div><div class="small muted">${esc(agoL(x.at))}</div></div>`).join("")
+        : `<div class="empty">${LV.usersLoading ? "Loading…" : "No new users since you last cleared."}</div>`}</div>
+    </div>`;
+}
+function livePayView() {
+  const tabs = ["pending","approved","rejected"].map(s => `<button class="tab ${LV.tab === s ? "on" : ""}" data-f="${s}">${s[0].toUpperCase() + s.slice(1)}${LV.counts[s] != null ? " · " + Number(LV.counts[s]) : ""}</button>`).join("");
+  const p = LV.items.find(x => x.id === LV.sel);
+  const expected = x => LV.plans[x.plan] ?? null, mism = x => (x.currency || "ETB") === "ETB" && expected(x) != null && Number(x.amount) !== expected(x);
+  let detail = `<div class="card empty">${svg(I.check, 40)}<b>${LV.loading ? "Loading…" : "No receipts here"}</b>${LV.loading ? "" : "New Telebirr receipts will appear in this queue."}</div>`;
+  if (p) {
+    const img = safeImg(p.receipt_url), exp = expected(p);
+    detail = `<div class="card"><div class="ch"><div class="who"><span class="av" style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-weight:700">${esc(String(p.name || "?").slice(0, 1))}</span>
+        <div><b>${esc(p.name)}</b><span>TG ${esc(p.telegram_id)}</span></div></div><span style="flex:1"></span>${statusPill(LV.tab)}</div>
+      ${LV.tab === "pending" && mism(p) ? `<div class="warn">${svg(I.warn)}<span>Amount on the receipt (${esc(money(p.amount, p.currency))}) does not match the ${esc(planName(p.plan))} price (${esc(money(exp, "ETB"))}).</span></div>` : ""}
+      ${LV.tab === "pending" && exp != null && !mism(p) ? `<div class="warn good">${svg(I.check)}<span>Amount matches the plan price. Check the receipt before approving.</span></div>` : ""}
+      <div class="facts"><div class="fact"><small>Plan</small><b>Tebesa Plus · ${esc(planName(p.plan))}</b></div><div class="fact"><small>Expected</small><b>${exp != null ? esc(money(exp, "ETB")) : "–"}</b></div>
+        <div class="fact"><small>Paid</small><b style="color:${mism(p) ? "var(--rose)" : "inherit"}">${esc(money(p.amount, p.currency))}</b></div><div class="fact"><small>Telegram ID</small><b>${esc(p.telegram_id)}</b></div>
+        <div class="fact"><small>Submitted</small><b>${esc(agoL(p.at))}</b></div><div class="fact"><small>${p.reviewed_at ? "Reviewed" : "Note"}</small><b>${p.reviewed_at ? esc(agoL(p.reviewed_at)) : esc(p.note || "–")}</b></div></div>
+      ${img ? `<div class="receipt" id="zoom"><img src="${esc(img)}" alt="Receipt" referrerpolicy="no-referrer"></div>` : `<div class="warn" style="margin-top:14px">${svg(I.warn)}<span>No receipt picture.</span></div>`}
+      ${LV.tab === "pending" ? `<div class="acts"><button class="btn ok" id="approve">${svg(I.check, 18)}Approve · turn on Plus</button><button class="btn bad" id="reject">${svg(I.x, 18)}Reject</button></div>`
+        : `<div class="warn ${LV.tab === "approved" ? "good" : ""}" style="margin-top:14px">${svg(LV.tab === "approved" ? I.check : I.x)}<span>${LV.tab === "approved" ? "Approved" : "Rejected"}${p.note ? " · “" + esc(p.note) + "”" : ""}</span></div>`}</div>`;
+  }
+  return `<div class="tabs">${tabs}</div><div class="split"><div class="card" style="padding:8px">${LV.items.map(x => `<div class="qitem ${x.id === LV.sel ? "on" : ""}" data-p="${esc(x.id)}">
+      <span class="av" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-weight:700;flex-shrink:0">${esc(String(x.name || "?").slice(0, 1))}</span>
+      <div class="tx"><b>${esc(x.name)}</b><span>${esc(planName(x.plan))} · ${esc(money(x.amount, x.currency))} · ${esc(agoL(x.at))}</span></div>
+      ${LV.tab === "pending" && mism(x) ? `<span class="pill p-bad">${svg(I.warn, 14)}</span>` : statusPill(LV.tab)}</div>`).join("") || `<div class="empty">${LV.loading ? "Loading…" : "No receipts."}</div>`}</div>${detail}</div>`;
+}
+function liveUsersView() {
+  const u = LV.users;
+  return `<div class="grid" style="grid-template-columns:2fr 1fr">
+    <div class="card"><div class="ch"><h3>New users</h3><span style="flex:1"></span><button class="btn out" id="nuRefresh">Refresh</button><button class="btn bad" id="nuClear">Clear history</button></div>
+      <div class="facts" style="margin-bottom:12px"><div class="fact"><small>Joined last 24 h</small><b>${u ? Number(u.today) || 0 : "–"}</b></div><div class="fact"><small>New since last clear</small><b>${u ? Number(u.total) || 0 : "–"}</b></div></div>
+      ${u && (u.users || []).length ? u.users.map(x => `<div class="lrow"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="muted small">TG ${esc(x.telegram_id)}${x.gender ? " · " + esc(x.gender) : ""}${x.city ? " · " + esc(x.city) : ""}</div></div>
+        <div class="small muted" style="text-align:end">${esc(agoL(x.at))}<br>${ts(x.at) != null ? esc(date(ts(x.at))) : ""}</div></div>`).join("")
+        : `<div class="empty">${LV.usersLoading ? "Loading…" : "No new users since you last cleared."}</div>`}</div>
+    <div class="card"><div class="ch"><h3>Manual Plus</h3></div><p class="muted small" style="margin-top:0">Turn Tebesa Plus on or off for one person by their Telegram ID.</p>
+      <label class="f">Telegram ID</label><input class="field" id="gTid" inputmode="numeric" placeholder="e.g. 123456789">
+      <label class="f">Days</label><input class="field" id="gDays" inputmode="numeric" placeholder="e.g. 30">
+      <div class="acts"><button class="btn ok" id="gGrant">${svg(I.star, 18)}Grant Plus</button><button class="btn out" id="gRevoke">${svg(I.x, 18)}End Plus now</button></div></div></div>`;
+}
+function wireLive() {
+  const $ = id => document.getElementById(id), root = document.getElementById("root");
+  root.querySelectorAll("[data-v]").forEach(a => a.addEventListener("click", () => { view = a.dataset.v; render(); }));
+  root.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => { if (el.dataset.pick) { LV.tab = "pending"; LV.sel = el.dataset.pick; } view = el.dataset.go; render(); }));
+  $("theme").addEventListener("click", () => { dark = !dark; render(); });
+  $("logout").addEventListener("click", () => confirmBox("Sign out?", "You'll need to sign in again to open the admin panel.", "Sign out", "bad", liveLogout));
+  $("refresh").addEventListener("click", () => { loadReceipts(); loadUsers(); });
+  root.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => { LV.tab = b.dataset.f; LV.sel = null; LV.items = []; loadReceipts(); }));
+  root.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { LV.sel = b.dataset.p; render(); }));
+  const p = LV.items.find(x => x.id === LV.sel);
+  if (view === "payments" && p) {
+    const img = safeImg(p.receipt_url);
+    $("zoom")?.addEventListener("click", () => modal(`<img src="${esc(img)}" referrerpolicy="no-referrer" style="width:100%;border-radius:12px"><div class="acts" style="justify-content:flex-end"><button class="btn out" id="mc">Close</button></div>`,
+      (m, close) => m.querySelector("#mc").addEventListener("click", close)));
+    $("approve")?.addEventListener("click", () => confirmBox("Approve this payment?", `${p.name} gets Tebesa Plus (${planName(p.plan)}). They'll get a notification.`, "Approve", "ok", async () => {
+      try { const r = await adminApi({ action: "admin_approve", payment: p.id }); toast(`Approved. Plus active for ${p.name}${r.until ? " until " + String(r.until).slice(0, 10) : ""}`); LV.sel = null; loadReceipts(); }
+      catch (e) { toast(aErr(e)); }
+    }));
+    $("reject")?.addEventListener("click", () => choose("Reject this receipt?", `${p.name} will be told why, and can upload a new receipt.`,
+      ["Amount doesn't match the plan", "Receipt is unclear or cropped", "Duplicate receipt (already used)", "Payment not received in our account", "Edited or fake receipt", "Other"],
+      "Reject", "bad", async (reason, note) => {
+        try { await adminApi({ action: "admin_reject", payment: p.id, reason: note ? reason + ": " + note : reason }); toast("Receipt rejected. " + p.name + " was notified."); LV.sel = null; loadReceipts(); }
+        catch (e) { toast(aErr(e)); }
+      }));
+  }
+  if (view === "users") {
+    $("nuRefresh").addEventListener("click", loadUsers);
+    $("nuClear").addEventListener("click", () => confirmBox("Clear the new-users history?", "New joiners will start showing again from now.", "Clear", "bad", () => {
+      aSet(A_CLEARED, (LV.users && LV.users.now) || new Date().toISOString()); LV.users = { today: LV.users ? LV.users.today : 0, total: 0, users: [] }; toast("History cleared"); render(); }));
+    const tid = () => { const v = ($("gTid").value || "").trim(); return /^\d{3,15}$/.test(v) ? Number(v) : null; };
+    $("gGrant").addEventListener("click", () => {
+      const t = tid(), days = Number(($("gDays").value || "").trim());
+      if (!t || !(days >= 1 && days <= 3650)) { toast("Enter a Telegram ID and a number of days (1–3650)."); return; }
+      confirmBox("Grant Tebesa Plus?", `Telegram ID ${t} gets Plus for ${days} day${days === 1 ? "" : "s"}.`, "Grant Plus", "ok", async () => {
+        try { const r = await adminApi({ action: "admin_grant", telegram_id: t, days }); toast("Plus until " + String(r.until || "").slice(0, 10)); } catch (e) { toast(aErr(e)); } });
+    });
+    $("gRevoke").addEventListener("click", () => {
+      const t = tid(); if (!t) { toast("Enter a Telegram ID."); return; }
+      confirmBox("End Plus now?", `Tebesa Plus ends now for Telegram ID ${t}.`, "End Plus", "bad", async () => {
+        try { await adminApi({ action: "admin_revoke", telegram_id: t }); toast("Plus ended"); } catch (e) { toast(aErr(e)); } });
+    });
+  }
+}
+function liveRender() {
+  document.documentElement.classList.toggle("dark", dark);
+  const root = document.getElementById("root");
+  if (LV.stage !== "app") { root.innerHTML = liveLoginView(); wireLiveLogin(); return; }
+  if (!LNAV.some(n => n[0] === view)) view = "overview";
+  root.innerHTML = liveShell(); wireLive();
+}
+function liveBoot() {
+  if (aSession()) { afterAdminSession(); return; }
+  LV.stage = "login";
+  try { const pend = JSON.parse(aGet(A_PENDING) || "null"); if (pend && Date.now() - pend.t < 600000) { LV.stage = "telegram"; tgPoll(pend.verifier, pend.t).then(render); } } catch (e) {}
+  render();
+}
+
 /* ---------------- layout ---------------- */
 const NAV = [["overview","Overview",I.dash],["payments","Payments",I.pay,"payments"],["reports","Reports",I.flag,"reports"],["verif","Verification",I.verify,"verif"],
   ["users","Users",I.users],["settings","Plans & settings",I.gear],["audit","Audit log",I.log]];
 function render() {
+  if (LIVE) return liveRender();
   document.documentElement.classList.toggle("dark", dark);
   const root = document.getElementById("root");
   if (!authed) { root.innerHTML = loginView(); wireLogin(); return; }
@@ -300,13 +595,11 @@ function render() {
 }
 function loginView() {
   return `<div class="login"><div class="box"><div class="brand" style="padding:0 0 18px"><span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9c3-3 6 3 9 0s6-3 9 0"/><path d="M3 15c3-3 6 3 9 0s6-3 9 0"/></svg></span><div><b>sway</b><small>Admin</small></div></div>
-    <h2 style="margin:0 0 4px">Sign in</h2><p class="muted" style="margin:0 0 8px">For the Sway team only.</p>
-    <label class="f">Email</label><input class="field" id="le" type="email" placeholder="you@sway.app">
-    <label class="f">Password</label><input class="field" id="lp" type="password" placeholder="••••••••">
-    <button class="btn pri" id="lb" style="width:100%;justify-content:center;margin-top:20px;height:48px">Sign in</button>
-    <div class="demo">Demo: any email and password open the panel. With Supabase, only accounts with an admin role (Owner, Finance or Moderator) can sign in.</div></div></div>`;
+    <h2 style="margin:0 0 4px">Admin demo</h2><p class="muted" style="margin:0 0 8px">Sample data only. Nothing here is real and nothing is saved.</p>
+    <button class="btn pri" id="lb" style="width:100%;justify-content:center;margin-top:20px;height:48px">Open the demo</button>
+    <div class="demo">There is no sign-in yet, so do not type a real email or password anywhere on this page. Real team sign-in comes with Supabase, and the server checks the admin role (Owner, Finance or Moderator) on every action.</div></div></div>`;
 }
-function wireLogin() { const go = () => { authed = true; render(); }; document.getElementById("lb").addEventListener("click", go); document.getElementById("lp").addEventListener("keydown", e => e.key === "Enter" && go()); }
+function wireLogin() { document.getElementById("lb").addEventListener("click", () => { authed = true; render(); }); }
 
 /* ---------------- overview ---------------- */
 function overview() {
@@ -569,7 +862,7 @@ document.addEventListener("click", e => { if (e.target.closest("#csv")) {
   const blob = new Blob([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n")], { type:"text/csv" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sway-audit-log.csv"; a.click(); } });
 
-render();
+if (LIVE) liveBoot(); else render();
 </script>
 </body>
 </html>
