@@ -134,7 +134,7 @@ export function Plans({ dark = false }: { dark?: boolean }) {
             <p key={String(usd)} className="swap mt-4 font-display text-[44px] font-bold leading-none tracking-tight">{usd ? p.usd : p.birr}</p>
             <p className="mt-3 mb-6 text-soft">{usd ? p.usdNote : "One payment. Buy again to add more days."}</p>
             {usd
-              ? <a className="btn btn-indigo mt-auto" href={p.polar} target="_blank" rel="noopener noreferrer">Pay {p.usd} by card</a>
+              ? <a className="btn btn-indigo mt-auto" href="/app/">Pay {p.usd} by card</a>
               : <p className="mt-auto rounded-2xl bg-lilac px-4 py-3.5 text-[15px] font-semibold">Pay inside the app with telebirr</p>}
           </div>
         ))}

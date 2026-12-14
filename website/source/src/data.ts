@@ -20,12 +20,12 @@ export const APK = "https://github.com/tebesadating/tebesa-last-app/releases/lat
 export const APK_INFO = "Android, newest version, about 12 MB";
 
 /** Card payments through Polar are off: Polar does not accept dating apps (account review, 2026-12-12). */
-export const CARD_PAYMENTS = false;
+export const CARD_PAYMENTS = false;   // card payments (Paymegate) happen inside the app; set true to also show US dollar prices here
 
 export const PLANS = [
-  { id: "day", name: "1 day", birr: "100 Birr", usd: "$3", usdNote: "One payment. It doesn't renew.", polar: "https://buy.polar.sh/polar_cl_uQ1O6soxsafjzgIDhz1EquPj7JTMPgORRC2RA16EYBQ" },
-  { id: "week", name: "1 week", birr: "500 Birr", usd: "$10", usdNote: "Renews every week. Cancel any time.", polar: "https://buy.polar.sh/polar_cl_aJMe3qOS2kMoC4sk1PWqpO2JXnuTYN3xcG7ya2gDWGq" },
-  { id: "month", name: "1 month", birr: "1500 Birr", usd: "$24.80", usdNote: "Renews every month. Cancel any time.", polar: "https://buy.polar.sh/polar_cl_OJbCPA7jwwQAHmV6lhZ4rl5nzp97XitbgQqTq0CKLWF" },
+  { id: "day", name: "1 day", birr: "100 Birr", usd: "$3", usdNote: "One payment. It doesn't renew." },
+  { id: "week", name: "1 week", birr: "500 Birr", usd: "$10", usdNote: "One payment. It doesn't renew." },
+  { id: "month", name: "1 month", birr: "1500 Birr", usd: "$24.80", usdNote: "One payment. It doesn't renew." },
 ];
 
 export const PERKS = [

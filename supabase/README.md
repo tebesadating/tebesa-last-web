@@ -11,12 +11,13 @@ The deployed functions are the source of truth. Copies here are for reading and 
 | `tebesa-pay` | Telegram Stars webhook (pre-checkout + payment) | bot | dashboard only |
 | `tebesa-mod` | Admin panel: reports, verification, users, settings, audit; public `verified` | admin panel, bot | `functions/tebesa-mod/` |
 | `tebesa-location` | GPS distance (rounded to ~1 km) | bot, web app, Android | `functions/tebesa-location/` |
-| `tebesa-polar` | Card payments via Polar — OFF (no webhook secret, answers 503) | bot/web fall back to Telebirr | `functions/tebesa-polar/` |
+| `tebesa-card` | Card payments via Paymegate (one-time, USD, paid out as USDC to the owner's wallet): checkout + signed `order.paid` webhook + public `info` | bot, web app, Android | `functions/tebesa-card/` (+ `test-card.ts`) |
+| `tebesa-polar` | Old Polar card function — not used any more (Polar refused dating apps); safe to delete | nothing | `functions/tebesa-polar/` |
 
 Do not redeploy `rapid-processor`, `tebesa-chat` or `tebesa-photos` without testing the old app: it still uses them.
 
 Security model: every table has RLS on and no policies, and anon/authenticated have no table grants, so only the functions (service role) read or write data.
 
-Cron jobs: `tebesa-gold-expiry` (06:00 UTC, needs Vault secret `cron_secret` = edge secret `CRON_SECRET`), `tebesa-clean-login-tokens` (15 min), `tebesa-clean-sessions` (daily), `tebesa-clean-email-orphans` (daily), `tebesa-end-suspensions` (hourly).
+Cron jobs: `tebesa-close-card-checkouts` (daily, closes unpaid card checkouts older than 2 days), `tebesa-gold-expiry` (06:00 UTC, needs Vault secret `cron_secret` = edge secret `CRON_SECRET`), `tebesa-clean-login-tokens` (15 min), `tebesa-clean-sessions` (daily), `tebesa-clean-email-orphans` (daily), `tebesa-end-suspensions` (hourly).
 
 Audit 2026-12-14: see the Claude project doc `supabase-audit-2026-12-14.md`.
