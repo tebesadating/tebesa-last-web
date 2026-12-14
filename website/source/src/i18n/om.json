@@ -455,7 +455,7 @@
   "by card": "kaardiin kaffali",
   "Enter a valid email, like name@example.com.": "Imeelii sirrii galchi, kan akka name@example.com.",
   "Use at least 6 characters.": "Yoo xiqqaate arfii 6 fayyadami.",
-  "Enter your password.": "Jecha darbii kee galchi.",
+  "Enter your password.": "Jecha icciitii kee galchi.",
   "Tick this box to join.": "Makamuuf saanduqa kana mallatteessi.",
   "Not open just yet": "Ammaaf hin banamne",
   "Website accounts are still being set up, so we haven't created or saved anything. You can join today in our Android app or Telegram bot.": "Akkaawuntiin marsariitii qophaa'aa jira; homaa hin uumne, hin kuufnes. Har'a appii Android ykn bootii Telegiraamii keenyaan makamuu dandeessa.",
@@ -568,5 +568,14 @@
   "Read more about safety and privacy": "Waa'ee nageenyaa fi dhuunfaa dabalataan dubbisi",
   "Prefer an app or a computer?": "Appii ykn kompiitara filattaa?",
   "Read about Habesha dating on Tebesa": "Waa'ee wal baruu Habashaa Tebesa irratti dubbisi",
-  "Start dating on Telegram": "Telegiraamii irratti wal baruu jalqabi"
+  "Start dating on Telegram": "Telegiraamii irratti wal baruu jalqabi",
+  "Use at least 8 characters.": "Yoo xiqqaate qubee 8 fayyadami.",
+  "Create a password": "Jecha icciitii uumi",
+  "New password": "Jecha icciitii haaraa",
+  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "Yoo xiqqaate qubee 8. Imeeliin kan kee ta'uu mirkaneessuuf koodii lakkoofsa 6 qabu siif ergina.",
+  "Back to log in": "Gara seenuutti deebi'i",
+  "Forgot password?": "Jecha icciitii irraanfattee?",
+  "Send code": "Koodii ergi",
+  "Too many tries. Wait a minute and try again.": "Yaaliin baay'ee ta'eera. Daqiiqaa tokko eegii irra deebi'ii yaali.",
+  "Wrong email or password. Forgot it? Tap “Forgot password”.": "Imeeliin ykn jechi icciitii dogoggora. Irraanfattee? “Jecha icciitii irraanfattee?” tuqi."
 }

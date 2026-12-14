@@ -455,7 +455,7 @@
   "by card": "kaar ahaan",
   "Enter a valid email, like name@example.com.": "Geli iimayl sax ah, sida name@example.com.",
   "Use at least 6 characters.": "Isticmaal ugu yaraan 6 xaraf.",
-  "Enter your password.": "Geli furahaaga sirta.",
+  "Enter your password.": "Geli furahaaga sirta ah.",
   "Tick this box to join.": "Calaamadee sanduuqan si aad ugu biirto.",
   "Not open just yet": "Weli ma furna",
   "Website accounts are still being set up, so we haven't created or saved anything. You can join today in our Android app or Telegram bot.": "Akoonnada bogga weli waa la diyaarinayaa, markaa waxba ma abuurin mana kaydin. Maanta waxaad ku biiri kartaa appka Android ama bot-ka Telegram.",
@@ -568,5 +568,14 @@
   "Read more about safety and privacy": "Wax badan ka akhri badbaadada iyo asturnaanta",
   "Prefer an app or a computer?": "Ma doorbidaa app ama kombiyuutar?",
   "Read about Habesha dating on Tebesa": "Akhri shukaansiga Xabashida ee Tebesa",
-  "Start dating on Telegram": "Ka bilow shukaansiga Telegram"
+  "Start dating on Telegram": "Ka bilow shukaansiga Telegram",
+  "Use at least 8 characters.": "Isticmaal ugu yaraan 8 xaraf.",
+  "Create a password": "Samee fure sir ah",
+  "New password": "Fure sir ah oo cusub",
+  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "Ugu yaraan 8 xaraf. Waxaan kuu soo diri doonnaa koodh 6 god ah si aan u xaqiijino in iimaylku adiga kuu yahay.",
+  "Back to log in": "Ku noqo galitaanka",
+  "Forgot password?": "Ma ilowday furaha sirta ah?",
+  "Send code": "Dir koodhka",
+  "Too many tries. Wait a minute and try again.": "Isku day badan. Sug daqiiqad kadibna mar kale isku day.",
+  "Wrong email or password. Forgot it? Tap “Forgot password”.": "Iimaylka ama furaha sirta ah waa khalad. Ma ilowday? Taabo “Ma ilowday furaha sirta ah?”."
 }

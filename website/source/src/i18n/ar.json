@@ -570,5 +570,14 @@
   "Read more about safety and privacy": "اقرأ المزيد عن السلامة والخصوصية",
   "Prefer an app or a computer?": "تفضّل تطبيقًا أو حاسوبًا؟",
   "Read about Habesha dating on Tebesa": "اقرأ عن المواعدة الحبشية في Tebesa",
-  "Start dating on Telegram": "ابدأ التعارف على تيليجرام"
+  "Start dating on Telegram": "ابدأ التعارف على تيليجرام",
+  "Use at least 8 characters.": "استخدم 8 أحرف على الأقل.",
+  "Create a password": "أنشئ كلمة مرور",
+  "New password": "كلمة مرور جديدة",
+  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "8 أحرف على الأقل. سنرسل إليك رمزًا من 6 أرقام للتأكد من أن البريد الإلكتروني لك.",
+  "Back to log in": "العودة إلى تسجيل الدخول",
+  "Forgot password?": "نسيت كلمة المرور؟",
+  "Send code": "أرسل الرمز",
+  "Too many tries. Wait a minute and try again.": "محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.",
+  "Wrong email or password. Forgot it? Tap “Forgot password”.": "البريد الإلكتروني أو كلمة المرور غير صحيحة. نسيتها؟ اضغط «نسيت كلمة المرور؟»."
 }

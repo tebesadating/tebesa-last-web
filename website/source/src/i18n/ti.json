@@ -457,7 +457,7 @@
   "by card": "ብካርድ ክፈሉ",
   "Enter a valid email, like name@example.com.": "ቅኑዕ ኢመይል ኣእትዉ፣ ንኣብነት name@example.com።",
   "Use at least 6 characters.": "ብውሑዱ 6 ፊደላት ተጠቐሙ።",
-  "Enter your password.": "መሕለፊ ቃልኩም ኣእትዉ።",
+  "Enter your password.": "ቃል ምሕላፍኩም ኣእትዉ።",
   "Tick this box to join.": "ንምጽንባር ነዚ ሳንዱቕ ምልክት ግበሩ።",
   "Not open just yet": "ገና ኣይተኸፍተን",
   "Website accounts are still being set up, so we haven't created or saved anything. You can join today in our Android app or Telegram bot.": "ሕሳባት መርበብ ገና ይዳለዉ ስለ ዘለዉ ዝፈጠርናዮ ወይ ዘቐመጥናዮ የለን። ሎሚ ብናይ Android መተግበሪና ወይ ብናይ ቴሌግራም ቦትና ክትጽንበሩ ትኽእሉ።",
@@ -570,5 +570,14 @@
   "Read more about safety and privacy": "ብዛዕባ ድሕንነትን ብሕታውነትን ተወሳኺ ኣንብቡ",
   "Prefer an app or a computer?": "መተግበሪ ወይ ኮምፒዩተር ትመርጹ ዲኹም?",
   "Read about Habesha dating on Tebesa": "ብዛዕባ ሌላ ሓበሻ ኣብ Tebesa ኣንብቡ",
-  "Start dating on Telegram": "ኣብ ቴሌግራም ሌላ ጀምሩ"
+  "Start dating on Telegram": "ኣብ ቴሌግራም ሌላ ጀምሩ",
+  "Use at least 8 characters.": "እንተወሓደ 8 ፊደላት ተጠቐሙ።",
+  "Create a password": "ቃል ምሕላፍ ፍጠሩ",
+  "New password": "ሓድሽ ቃል ምሕላፍ",
+  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "እንተወሓደ 8 ፊደላት። እቲ ኢመይል ናትኩም ምዃኑ ንምርግጋጽ ባለ 6 ቁጽሪ ኮድ ክንሰደልኩም ኢና።",
+  "Back to log in": "ናብ ምእታው ተመለስ",
+  "Forgot password?": "ቃል ምሕላፍ ረሲዕኩም?",
+  "Send code": "ኮድ ስደድ",
+  "Too many tries. Wait a minute and try again.": "ብዙሕ ፈተነታት። ሓንቲ ደቒቕ ተጸበዩ እሞ እንደገና ፈትኑ።",
+  "Wrong email or password. Forgot it? Tap “Forgot password”.": "ኢመይል ወይ ቃል ምሕላፍ ጌጋ እዩ። ረሲዕኩሞ? “ቃል ምሕላፍ ረሲዕኩም?” ጠውቑ።"
 }

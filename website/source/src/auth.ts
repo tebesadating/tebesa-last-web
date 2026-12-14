@@ -1,9 +1,10 @@
 /*
  * Join and log in, connected to the Tebesa server (Supabase).
- * The same email-code login as the Tebesa web app and Android app: there is no password.
- *  1. Supabase Auth emails a 6-digit code.
- *  2. The code is checked and turned into a Tebesa session by tebesa-gateway ("email_login").
- *  3. The session is kept in this browser and the web app at /app/ opens already signed in.
+ * Email + password, with a 6-digit email code to prove the email (same Supabase Auth accounts as the web app and Android app).
+ *  Join:    email + new password -> 6-digit code -> code checked -> password saved -> Tebesa session.
+ *  Log in:  email + password -> Tebesa session. Forgot it: email + new password -> code -> same as Join.
+ *  The Supabase login only proves the email; tebesa-gateway ("email_login") turns it into a Tebesa session.
+ *  The session is kept in this browser (30 days from last use) and the web app at /app/ opens already signed in.
  * "Continue with Telegram" opens the web app's Telegram login.
  */
 export const CONNECTED = true;
@@ -45,15 +46,37 @@ export async function sendCode(email: string): Promise<Result> {
   } catch { return { ok: false, error: offline }; }
 }
 
-/** Step 2: check the code and open a Tebesa session in this browser. */
-export async function verifyCode(email: string, code: string): Promise<Result> {
-  try {
-    const v = await post(SB_URL + "/auth/v1/verify", { type: "email", email, token: code });
-    const token = v.ok && typeof v.j.access_token === "string" ? v.j.access_token : "";
-    if (!token) return { ok: false, error: "That code is wrong or has expired." };
+export const MIN_PASSWORD = 8;
+
+/** Turns a Supabase login (access token) into a Tebesa session kept in this browser. */
+async function openSession(token: string): Promise<Result> {
     const g = await post(GATEWAY, { action: "email_login", access_token: token, device: "web" });
     if (!(g.j && g.j.ok && typeof g.j.session === "string")) return { ok: false, error: "We couldn't sign you in. Please try again." };
     try { localStorage.setItem(SESSION_KEY, g.j.session); } catch { return { ok: false, error: "Your browser blocked sign-in. Allow site data and try again." }; }
     return { ok: true };
+}
+
+/** Step 2: check the code, save the new password (if given) and open a Tebesa session in this browser. */
+export async function verifyCode(email: string, code: string, newPassword = ""): Promise<Result> {
+  try {
+    const v = await post(SB_URL + "/auth/v1/verify", { type: "email", email, token: code });
+    const token = v.ok && typeof v.j.access_token === "string" ? v.j.access_token : "";
+    if (!token) return { ok: false, error: "That code is wrong or has expired." };
+    if (newPassword) {
+      // Not fatal: the person still gets in, and can set it again with "Forgot password".
+      try { await fetch(SB_URL + "/auth/v1/user", { method: "PUT", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + token }, body: JSON.stringify({ password: newPassword }) }); } catch { /* ignore */ }
+    }
+    return await openSession(token);
+  } catch { return { ok: false, error: offline }; }
+}
+
+/** Log in with email + password. */
+export async function passwordLogin(email: string, password: string): Promise<Result> {
+  try {
+    const r = await post(SB_URL + "/auth/v1/token?grant_type=password", { email, password });
+    if (r.status === 429) return { ok: false, error: "Too many tries. Wait a minute and try again." };
+    const token = r.ok && typeof r.j.access_token === "string" ? r.j.access_token : "";
+    if (!token) return { ok: false, error: "Wrong email or password. Forgot it? Tap “Forgot password”." };
+    return await openSession(token);
   } catch { return { ok: false, error: offline }; }
 }
