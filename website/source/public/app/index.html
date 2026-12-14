@@ -960,6 +960,29 @@ function freshUi() {
 }
 
 /* ============================== render ============================== */
+/* ---- smooth updates: change only what is different instead of rebuilding the page (no flash, no replayed animations, photos are not reloaded) ---- */
+function morph(target, html) { const t = document.createElement("template"); t.innerHTML = html; morphKids(target, t.content); }
+function morphKids(a, b) {
+  const nb = [...b.childNodes];
+  for (let i = 0; i < nb.length; i++) {
+    const o = a.childNodes[i], n = nb[i];
+    if (!o) { a.appendChild(n); nb.splice(i, 1, null); continue; }
+    if (o.nodeType !== n.nodeType || (o.nodeType === 1 && (o.tagName !== n.tagName || (o.id || n.id) && o.id !== n.id))) { a.replaceChild(n, o); continue; }
+    if (o.nodeType === 1) morphEl(o, n); else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+  }
+  while (a.childNodes.length > nb.length) a.removeChild(a.lastChild);
+}
+function morphEl(o, n) {
+  const canvas = o.tagName === "CANVAS";
+  for (const at of [...o.attributes]) if (!n.hasAttribute(at.name) && !(canvas && (at.name === "width" || at.name === "height"))) o.removeAttribute(at.name);
+  for (const at of [...n.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+  if (o.tagName === "TEXTAREA") { if (o.value !== n.value) o.value = n.value; return; }
+  morphKids(o, n);
+  if (o.tagName === "INPUT") {
+    if (o.type === "checkbox" || o.type === "radio") o.checked = n.hasAttribute("checked");
+    else if (o.type !== "file" && o.value !== (n.getAttribute("value") ?? "")) o.value = n.getAttribute("value") ?? "";
+  } else if (o.tagName === "SELECT") { const v = [...n.options].find(x => x.hasAttribute("selected"))?.value; if (v != null && o.value !== v) o.value = v; }
+}
 function render() {
   const html = document.documentElement;
   html.dir = lang === "ar" ? "rtl" : "ltr"; html.lang = lang;
@@ -968,18 +991,18 @@ function render() {
   const keep = {}; document.querySelectorAll("[data-keep]").forEach(el => keep[el.dataset.keep] = el.scrollTop);
   const app = $("#app");
   switch (S.stage) {
-    case "lang": app.innerHTML = vLang(); break;
-    case "welcome": app.innerHTML = vWelcome(); break;
-    case "choice": app.innerHTML = vChoice(); break;
-    case "email": app.innerHTML = vEmail(); break;
-    case "telegram": app.innerHTML = vTelegram(); break;
-    case "code": app.innerHTML = vCode(); break;
-    case "ob": app.innerHTML = vOb(); break;
-    case "deleted": app.innerHTML = vDeleted(); break;
-    case "boot": app.innerHTML = split(`<div class="logotile">${MARK(32)}</div><p class="sub">${esc(S.authMsg || "…")}</p>${S.authMsg ? `<button class="btn" data-act="stage" data-arg="welcome">${T("continue_btn")}</button>` : ""}`, { noLang:true }); break;
-    default: app.innerHTML = vShell();
+    case "lang": morph(app, vLang()); break;
+    case "welcome": morph(app, vWelcome()); break;
+    case "choice": morph(app, vChoice()); break;
+    case "email": morph(app, vEmail()); break;
+    case "telegram": morph(app, vTelegram()); break;
+    case "code": morph(app, vCode()); break;
+    case "ob": morph(app, vOb()); break;
+    case "deleted": morph(app, vDeleted()); break;
+    case "boot": morph(app, split(`<div class="logotile">${MARK(32)}</div><p class="sub">${esc(S.authMsg || "…")}</p>${S.authMsg ? `<button class="btn" data-act="stage" data-arg="welcome">${T("continue_btn")}</button>` : ""}`, { noLang:true })); break;
+    default: morph(app, vShell());
   }
-  $("#modal").innerHTML = vModal();
+  morph($("#modal"), vModal());
   document.querySelectorAll("[data-keep]").forEach(el => { if (keep[el.dataset.keep] != null) el.scrollTop = keep[el.dataset.keep]; });
   document.title = S.stage === "app" ? "Tebesa · " + (TITLES[S.view] ? t(TITLES[S.view]) : "Tebesa Plus") : "Tebesa";
   afterRender();
@@ -1263,7 +1286,7 @@ function personDetails(p) {
 /* drag to swipe, click to change photo; bottom of card opens full profile */
 let swiping = false;
 function wireDeck() {
-  const el = $("#topCard"); if (!el) return;
+  const el = $("#topCard"); if (!el || el._wired) return; el._wired = true;
   let sx = 0, sy = 0, dx = 0, dy = 0, down = false, drag = false;
   el.addEventListener("pointerdown", e => { if (e.button !== 0 || swiping) return; down = true; drag = false; sx = e.clientX; sy = e.clientY; dx = dy = 0;
     el.setPointerCapture(e.pointerId); el.style.transition = "none"; });
