@@ -2387,9 +2387,8 @@ function liveInstall() {
   vTelegram = function () {
     const code = S.tgCode;
     return split(`<div class="tgicon">${svg(P.send, 28, "flip")}</div><h1>${T("continue_telegram")}</h1>
-      <p class="sub">${code ? "Telegram is open. Type this code on the Tebesa page there:" : "We'll open Tebesa in Telegram. You'll type a short code there to finish signing in."}</p>
-      ${code ? `<div style="font-size:44px;font-weight:800;letter-spacing:.3em;text-align:center;margin:18px 0" id="tgCode">${esc(code)}</div>
-        <div class="help" style="text-align:center">${esc(S.authMsg || "Waiting for Telegram…")}</div>
+      <p class="sub">${code ? "Telegram is open. Confirm there if Telegram asks, then come back here." : "We'll open Tebesa in Telegram to sign you in. Then come back here."}</p>
+      ${code ? `<div class="help" style="text-align:center;margin-top:18px">${esc(S.authMsg || "Waiting for Telegram…")}</div>
         <div style="height:20px"></div><button class="btn-out" data-act="tgOpen">${T("continue_telegram")}</button>`
       : `${S.authMsg ? `<div class="help bad">${esc(S.authMsg)}</div>` : ""}<div style="height:28px"></div><button class="btn" id="authGo" data-act="tgGo">${T("continue_telegram")}</button>`}`, { back:"tgBack" });
   };
