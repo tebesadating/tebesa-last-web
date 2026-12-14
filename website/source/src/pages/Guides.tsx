@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Accordion } from "../components/ui";
 import { PAGE_FAQ } from "../seo";
-import { CITIES } from "../data";
+import { BOT, BOT_NAME, CITIES } from "../data";
 import { GetApp, Top } from "./Inner";
 
 const L = ({ to, children }: { to: string; children: ReactNode }) => <Link to={to} className="link">{children}</Link>;
@@ -25,6 +25,82 @@ export const Notes = ({ items }: { items: [string, ReactNode][] }) => (
 );
 const List = ({ items }: { items: ReactNode[] }) => <ul className="list-disc space-y-2.5 pl-6 marker:text-indigo">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>;
 const Questions = ({ path, tint }: { path: string; tint?: boolean }) => <Part title="Questions" tint={tint}><Accordion items={PAGE_FAQ[path].map((f) => ({ ...f, group: "" }))} /></Part>;
+
+/** Two big buttons that take people to the Join / Log in box on the homepage. */
+export const HomeButtons = ({ telegram }: { telegram?: boolean }) => (
+  <div className="mt-9 flex flex-wrap gap-3">
+    <Link to="/#join" className="btn btn-gold min-h-[60px]! rounded-full! px-10! text-[19px]">Join free</Link>
+    <Link to="/#login" className="btn btn-line min-h-[60px]! rounded-full! border-white! px-10! text-[19px] text-white!">Log in</Link>
+    {telegram && <a href={BOT} target="_blank" rel="noopener noreferrer" className="btn btn-line min-h-[60px]! rounded-full! border-white! px-10! text-[19px] text-white!">Open in Telegram</a>}
+  </div>
+);
+const HomeCta = ({ title, telegram }: { title: string; telegram?: boolean }) => (
+  <section className="bg-indigo text-white"><div className="wrap band"><h2 className="h2 max-w-[18ch]">{title}</h2><HomeButtons telegram={telegram} /></div></section>
+);
+
+export function HabeshaDating() {
+  return (
+    <>
+      <Top crumb="Habesha dating" title="Habesha dating app" lead="Tebesa is a free dating app for Habesha singles, in Ethiopia and around the world. Use it on Telegram, on Android or in your browser." bg="#0B3F43"><HomeButtons /></Top>
+      <Part title="What is Habesha dating?">
+        <p>Habesha is a name many people from the Ethiopian highlands use for themselves. Habesha dating means meeting someone who understands your food, your holidays, your languages and often your faith, wherever you live.</p>
+        <p>Tebesa was made for that. You can use it in Amharic, Afaan Oromo, Tigrinya, Somali, Arabic or English.</p>
+      </Part>
+      <Part title="Why Habesha singles use Tebesa" tint>
+        <Notes items={[
+          ["Free to match and chat", "Making a profile, matching and chatting cost nothing. Tebesa Plus adds extras, paid in Birr with telebirr."],
+          ["Works in Telegram", "No download needed. Open the Tebesa bot in Telegram and start."],
+          ["Your faith, your choice", "See people of any religion, or only the ones that matter to you."],
+          ["Private by default", "Your Telegram username isn't shown to other members, and you can block or report anyone."],
+        ]} />
+      </Part>
+      <Part title="At home or abroad">
+        <p>Look for people in one region, in all of Ethiopia, or anywhere in the world. Habesha singles in Addis Ababa, Washington, London and Dubai can all find each other.</p>
+        <p><L to="/ethiopian-dating/">Read about Ethiopian dating customs</L></p>
+      </Part>
+      <Part title="How to start" tint>
+        <List items={["Join with your email or with Telegram", "Add a clear photo and a few lines about you", "Choose who you'd like to meet", "Like people. When they like you back, your chat opens."]} />
+        <p><L to="/how-it-works/">See how Tebesa works, step by step</L></p>
+      </Part>
+      <Questions path="/habesha-dating" />
+      <HomeCta title="Meet Habesha singles today" />
+    </>
+  );
+}
+
+export function HabeshaTelegramDating() {
+  return (
+    <>
+      <Top crumb="Habesha Telegram dating" title="Habesha dating on Telegram" lead="No app to install. Tebesa works inside Telegram, so you can meet Habesha singles in the app you already use every day." bg="#16658F"><HomeButtons telegram /></Top>
+      <Part title="Why date on Telegram?">
+        <p>Telegram is already on most phones in Ethiopia. Tebesa runs inside it, so there's nothing extra to download and nothing new to learn.</p>
+        <p>Official bot: <a href={BOT} target="_blank" rel="noopener noreferrer" className="link" dir="ltr">{BOT_NAME}</a></p>
+        <p>Be careful of copies with similar names.</p>
+      </Part>
+      <Part title="Better than dating groups" tint>
+        <p>Many Telegram dating groups and channels are open to anyone. Strangers can save your photos, and there's often no one to report them to.</p>
+        <Notes items={[
+          ["Your profile isn't posted in a group", "People see it one at a time inside Tebesa, not in a public chat."],
+          ["Chats start with a match", "When you both like each other, your chat opens."],
+          ["Block and report", "Open the chat, tap the three dots and choose Block or Report."],
+        ]} />
+      </Part>
+      <Part title="How it works">
+        <List items={["Open the Tebesa bot in Telegram and tap Start", "Choose your language", "Add your photos and say who you'd like to meet", "Like people. When they like you back, you can chat."]} />
+      </Part>
+      <Part title="Your Telegram stays private" tint>
+        <p>Your Telegram username isn't shown to other members. Don't write it in your bio if you want to keep it private.</p>
+        <p><L to="/safety-and-privacy/">Read more about safety and privacy</L></p>
+      </Part>
+      <Part title="Prefer an app or a computer?">
+        <p>Tebesa is also an Android app, and you can use it in your browser. You can sign in with Telegram there too.</p>
+        <p><L to="/habesha-dating/">Read about Habesha dating on Tebesa</L></p>
+      </Part>
+      <Questions path="/habesha-telegram-dating" tint />
+      <HomeCta title="Start dating on Telegram" telegram />
+    </>
+  );
+}
 
 export function EthiopianDating() {
   return (
@@ -60,6 +136,7 @@ export function EthiopianDating() {
       <Part title="Dating online with respect">
         <p>Use your own photos, say what you're looking for, and take a no the first time. Someone who answers slowly may be at work, at prayers or out of data.</p>
         <p>Next, read <L to="/meet-ethiopian-singles/">how to meet Ethiopian singles</L> or <L to="/safety-and-privacy/">how to stay safe</L>.</p>
+        <p>Prefer Telegram? <L to="/habesha-telegram-dating/">Read about Habesha dating on Telegram</L></p>
       </Part>
       <Questions path="/ethiopian-dating" tint />
       <GetApp />
@@ -75,7 +152,11 @@ export function MeetSingles() {
         <p>Set your preferences first, and you'll spend your time on people who could be right for you.</p>
         <List items={["One region, all of Ethiopia, or anywhere in the world", "The youngest and oldest you'd like to meet, from 18 up", "Women, men or everyone", "Any religion, or the ones that matter to you"]} />
       </Part>
-      <Part title="Make a profile people answer" tint>
+      <Part title="Dating with your faith" tint>
+        <p>For many Ethiopians, faith comes first. Choose the religions you'd like to see, whether Orthodox, Muslim, Protestant or any.</p>
+        <p>Muslim Habesha singles can choose to see only Muslim members, and say in their profile what matters to them, such as prayer or halal food.</p>
+      </Part>
+      <Part title="Make a profile people answer">
         <Notes items={[
           ["Start with your face", "Make the first photo a clear one of you alone, in daylight, without sunglasses. Then add one that shows something you enjoy."],
           ["Be specific", "“I like music” could be anyone. “I know every Aster Aweke song and can't sing one of them” starts a conversation."],
@@ -83,12 +164,12 @@ export function MeetSingles() {
           ["Keep the rest private", "Leave out your phone number, workplace and address. You can share them later."],
         ]} />
       </Part>
-      <Part title="Send a better first message">
+      <Part title="Send a better first message" tint>
         <p>Ethiopian women and men on dating apps see a lot of “hi” and “hello dear”. Ask about something on their profile instead:</p>
         <List items={["“You hike! Have you been up Entoto, or somewhere better?”", "“Important question: buna or macchiato?”", "“Your photo looks like Hawassa. Is that the lake?”"]} />
         <p>Everyone tells beautiful Ethiopian women that they're beautiful. Notice anything else about her and you'll stand out.</p>
       </Part>
-      <Part title="From match to first date" tint>
+      <Part title="From match to first date">
         <p>When you both like each other, it's a match and your chat opens. Talk for a few days, have a video call, then meet somewhere public.</p>
         <p>Never send money to someone you haven't met, whatever the reason. Our <L to="/safety-and-privacy/">safety tips</L> show the warning signs.</p>
       </Part>

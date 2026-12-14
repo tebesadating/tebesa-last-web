@@ -56,7 +56,7 @@ for (const [from, to] of Object.entries(s.REDIRECTS)) {
 
 const pages = Object.entries(s.META).filter(([, m]) => !m.noindex).map(([p]) => p);
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.flatMap((p) => s.LOCALES.map((l) => `  <url><loc>${s.urlFor(p, l.code)}</loc><lastmod>${s.UPDATED}</lastmod>${alternates(p).map(([lang, u]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${u}"/>`).join("")}</url>`)).join("\n")}\n</urlset>\n`);
-// Join, log in, privacy and terms are kept out of Google with "noindex" inside the page. They must stay crawlable, or Google can't see that.
+// Join and log in are kept out of Google with "noindex" inside the page. They must stay crawlable, or Google can't see that.
 write("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${s.SITE}/sitemap.xml\n`);
 
 rmSync(join(root, "dist-ssr"), { recursive: true, force: true });

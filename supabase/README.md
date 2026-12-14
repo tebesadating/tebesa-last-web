@@ -1,0 +1,22 @@
+# Supabase (project `wisemrodjophhzcnkmst`)
+
+The deployed functions are the source of truth. Copies here are for reading and review.
+
+| Function | What it does | Used by | Source here |
+|---|---|---|---|
+| `rapid-processor` (shown as "tebesa-app") | Main API: profiles, discover, likes, matches, Plus, Telebirr receipts, admin approve/reject, daily cron | bot, web app, Android (via gateway), OLD app | `functions/rapid-processor/index.ts` (v27) |
+| `tebesa-chat` | Messages, inbox, block, report | all apps | dashboard only |
+| `tebesa-photos` | Photo upload to Storage `photos` | all apps | dashboard only |
+| `tebesa-gateway` | Login sessions for Android + web (Telegram 4-digit, email code), forwards calls | Android, web app | dashboard only |
+| `tebesa-pay` | Telegram Stars webhook (pre-checkout + payment) | bot | dashboard only |
+| `tebesa-mod` | Admin panel: reports, verification, users, settings, audit; public `verified` | admin panel, bot | `functions/tebesa-mod/` |
+| `tebesa-location` | GPS distance (rounded to ~1 km) | bot, web app, Android | `functions/tebesa-location/` |
+| `tebesa-polar` | Card payments via Polar — OFF (no webhook secret, answers 503) | bot/web fall back to Telebirr | `functions/tebesa-polar/` |
+
+Do not redeploy `rapid-processor`, `tebesa-chat` or `tebesa-photos` without testing the old app: it still uses them.
+
+Security model: every table has RLS on and no policies, and anon/authenticated have no table grants, so only the functions (service role) read or write data.
+
+Cron jobs: `tebesa-gold-expiry` (06:00 UTC, needs Vault secret `cron_secret` = edge secret `CRON_SECRET`), `tebesa-clean-login-tokens` (15 min), `tebesa-clean-sessions` (daily), `tebesa-clean-email-orphans` (daily), `tebesa-end-suspensions` (hourly).
+
+Audit 2026-12-14: see the Claude project doc `supabase-audit-2026-12-14.md`.

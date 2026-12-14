@@ -65,10 +65,10 @@ function Footer() {
       <div className="wrap grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div><p className="flex items-center gap-2.5 font-display text-[30px] font-bold text-white"><Mark size={46} />Tebesa</p><p className="mt-4 max-w-[34ch]">Dating for Ethiopians at home and abroad, in six languages.</p><Social /></div>
         {col("Tebesa", [["/join/", "Join"], ["/login/", "Log in"], ["/how-it-works/", "How it works"], ["/plus/", "Tebesa Plus"], ["/about-us/", "About us"]])}
-        {col("Dating", [["/ethiopian-dating/", "Ethiopian dating"], ["/meet-ethiopian-singles/", "Meet Ethiopian singles"], ["/dating-in-addis-ababa/", "Dating in Addis Ababa"]])}
+        {col("Dating", [["/ethiopian-dating/", "Ethiopian dating"], ["/meet-ethiopian-singles/", "Meet Ethiopian singles"], ["/dating-in-addis-ababa/", "Dating in Addis Ababa"], ["/habesha-dating/", "Habesha dating"], ["/habesha-telegram-dating/", "Habesha Telegram dating"]])}
         {col("Help", [["/help/", "Questions"], ["/safety-and-privacy/", "Safety and privacy"], ["/privacy/", "Privacy"], ["/terms/", "Terms"]])}
       </div>
-      <div className="wrap flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-[15px]"><p>© {new Date().getFullYear()} Tebesa. For adults 18 and over.</p><p className="flex flex-wrap gap-x-6 gap-y-2"><a href={`mailto:${EMAIL}`} dir="ltr" className="hover:text-white">{EMAIL}</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer" dir="ltr" className="hover:text-white">Telegram {TELEGRAM_NAME}</a></p></div>
+      <div className="wrap flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6 text-[15px]"><p>© {new Date().getFullYear()} Tebesa. Members must be 18 or older.</p><p className="flex flex-wrap gap-x-6 gap-y-2"><a href={`mailto:${EMAIL}`} dir="ltr" className="hover:text-white">{EMAIL}</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer" dir="ltr" className="hover:text-white">Telegram {TELEGRAM_NAME}</a></p></div>
     </footer>
   );
 }
@@ -83,7 +83,7 @@ export default function Layout() {
     if (m !== NOT_FOUND) document.querySelector('link[rel="canonical"]')?.setAttribute("href", urlFor(pathname));
   }, [pathname]);
   useEffect(() => {
-    if (hash) { const el = document.getElementById(hash.slice(1)); if (el) { el.scrollIntoView({ behavior: "instant" }); return; } }
+    if (hash) { const el = document.getElementById(hash === "#login" ? "join" : hash.slice(1)); if (el) { el.scrollIntoView({ behavior: "instant" }); return; } }
     scrollTo({ top: 0, behavior: "instant" });
   }, [pathname, hash, key]);
   return (

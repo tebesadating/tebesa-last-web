@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { ChatScreen, DiscoverScreen, HomeScreen, Phone, ProfileScreen } from "../components/Phone";
 import AuthCard from "../components/AuthCard";
 import { Accordion, GetButtons, Plans, Reveal, Tibeb } from "../components/ui";
@@ -9,6 +9,10 @@ import { CityGrid } from "./Guides";
 import { locale } from "../i18n";
 
 function Hero() {
+  // "/#login" opens the box on Log in; "/#join" (or nothing) on Join.
+  const { hash } = useLocation();
+  const [mode, setMode] = useState<"join" | "login">("join");
+  useEffect(() => setMode(hash === "#login" ? "login" : "join"), [hash]);
   return (
     <section className="overflow-hidden bg-night text-white">
       <div className="wrap grid gap-x-14 gap-y-9 pt-10 pb-14 lg:grid-cols-[1.15fr_.85fr] lg:grid-rows-[auto_1fr] lg:pt-16 lg:pb-16">
@@ -20,7 +24,7 @@ function Hero() {
           </div>
           <p className="lead mt-6 text-white/80">Tebesa is for singles everywhere, whether you live in Adama, Atlanta or Abu Dhabi. <Link to="/how-it-works/" className="font-semibold whitespace-nowrap text-white underline decoration-2 underline-offset-4 hover:text-gold">See how it works</Link></p>
         </div>
-        <div id="join" className="flex min-w-0 scroll-mt-[88px] justify-center lg:row-span-2 lg:items-center lg:justify-end"><AuthCard /></div>
+        <div id="join" className="flex min-w-0 scroll-mt-[88px] justify-center lg:row-span-2 lg:items-center lg:justify-end"><AuthCard initial={mode} /></div>
         <div className="mx-auto w-full max-w-[560px] min-w-0 lg:mx-0"><GetButtons /></div>
       </div>
       <Tibeb height={72} className="relative" />
@@ -33,7 +37,7 @@ function Languages() {
     <section className="band">
       <div className="wrap grid items-center gap-x-16 gap-y-12 lg:grid-cols-[1.1fr_.9fr]">
         <Reveal>
-          <h2 className="h2">Flirt in the language you think in</h2>
+          <h2 className="h2">Chat in the language you think in</h2>
           <p className="lead mt-6 text-soft">Tebesa speaks six. Choose one and watch the app change.</p>
           <div className="mt-9 grid max-w-[520px] grid-cols-2 gap-3" role="group" aria-label="Choose a language">
             {LANGS.map((l, n) => <button key={l.code} aria-pressed={i === n} onClick={() => setI(n)} className={`min-h-[60px] rounded-2xl px-4 text-start text-[18px] font-semibold transition-colors ${i === n ? "bg-indigo text-white" : "bg-lilac hover:bg-[#e2dbff]"}`}>{l.name}</button>)}
@@ -110,7 +114,7 @@ function Intro() {
   ];
   return (
     <section id="about" className="bg-lilac"><div className="wrap band">
-      <Reveal><h2 className="h2 max-w-[18ch]">Online dating in Ethiopia, made simple</h2><p className="lead mt-6 text-soft">Tebesa Dating is a free Ethiopian dating site and app for adults who want to meet Ethiopian singles, for love, marriage or friendship.</p></Reveal>
+      <Reveal><h2 className="h2 max-w-[18ch]">Online dating in Ethiopia, made simple</h2><p className="lead mt-6 text-soft">Tebesa Dating is a free Ethiopian and Habesha dating site and app for singles aged 18 and over who want to meet Ethiopian singles in Ethiopia and worldwide, for love, marriage or friendship.</p></Reveal>
       <div className="mt-10 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">{items.map(([t, b]) => <div key={t} className="border-t-2 border-ink/10 py-6"><h3 className="h3">{t}</h3><p className="mt-2 text-soft">{b}</p></div>)}</div>
     </div></section>
   );

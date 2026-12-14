@@ -1,10 +1,5 @@
-.gradle/
-.kotlin/
-build/
-local.properties
-.idea/
-*.iml
-local-maven/
+node_modules/
+dist/
 *.apk
-*.rar
-*.zip
+.DS_Store
+.env*

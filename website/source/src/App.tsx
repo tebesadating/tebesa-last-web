@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
-import { AddisAbaba, EthiopianDating, MeetSingles } from "./pages/Guides";
+import { AddisAbaba, EthiopianDating, HabeshaDating, HabeshaTelegramDating, MeetSingles } from "./pages/Guides";
 import { About, Auth, Help, HowItWorks, NotFound, Plus, Privacy, Safety, Terms } from "./pages/Inner";
 
 export default function App() {
@@ -14,6 +14,8 @@ export default function App() {
         <Route path="ethiopian-dating" element={<EthiopianDating />} />
         <Route path="meet-ethiopian-singles" element={<MeetSingles />} />
         <Route path="dating-in-addis-ababa" element={<AddisAbaba />} />
+        <Route path="habesha-dating" element={<HabeshaDating />} />
+        <Route path="habesha-telegram-dating" element={<HabeshaTelegramDating />} />
         <Route path="safety-and-privacy" element={<Safety />} />
         <Route path="about-us" element={<About />} />
         <Route path="safety" element={<Navigate to="/safety-and-privacy/" replace />} />
