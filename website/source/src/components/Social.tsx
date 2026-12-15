@@ -12,7 +12,7 @@ export default function Social() {
     <ul className="mt-7 flex flex-wrap gap-3">
       {(Object.keys(SOCIAL) as (keyof typeof SOCIAL)[]).filter((name) => SOCIAL[name]).map((name) => (
         <li key={name}>
-          <a href={SOCIAL[name]} target="_blank" rel="noopener noreferrer" aria-label={`Tebesa on ${name}`} title={name} className="grid h-13 w-13 place-items-center rounded-full bg-white text-ink transition-transform hover:-translate-y-0.5">
+          <a href={SOCIAL[name]} target="_blank" rel="noopener noreferrer" aria-label={`Tebesa on ${name}`} title={name} className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white ring-1 ring-inset ring-white/15 transition-[transform,background-color,color] hover:-translate-y-0.5 hover:bg-white hover:text-ink">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" overflow="visible" aria-hidden>
               {name === "TikTok" && <><path d={ICONS.TikTok} fill="#25F4EE" transform="translate(-1 -1)" /><path d={ICONS.TikTok} fill="#FE2C55" transform="translate(1 1)" /></>}
               <path d={ICONS[name]} />

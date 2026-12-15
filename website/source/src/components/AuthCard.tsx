@@ -6,7 +6,7 @@ import { APK, BOT } from "../data";
 import { TelegramLogo } from "./ui";
 
 type Mode = "join" | "login";
-const field = "h-[58px] w-full rounded-2xl border-2 bg-white px-5 text-[17px] outline-none transition-colors placeholder:text-soft/70 focus:border-indigo";
+const field = "h-[58px] w-full rounded-2xl border-[1.5px] bg-[#fcfbff] px-5 text-[17px] outline-none transition-[border-color,box-shadow,background-color] placeholder:text-soft/70 hover:border-indigo/40 focus:border-indigo focus:bg-white focus:shadow-[0_0_0_4px_rgb(91_76_240/.14)]";
 
 /** The big Join / Log in box. Join: email + password, checked once with an email code. Log in: email + password (or a code if forgotten). Then the web app at /app/ opens signed in. */
 export default function AuthCard({ initial = "join", heading: H = "h2" }: { initial?: Mode; heading?: "h1" | "h2" }) {
@@ -68,7 +68,7 @@ export default function AuthCard({ initial = "join", heading: H = "h2" }: { init
   const Err = ({ k, text }: { k: string; text?: string }) => text ? <p id={`${id}${k}-err`} className="mt-1.5 text-[15px] font-semibold text-[#c22a30]">{text}</p> : null;
 
   return (
-    <div className="w-full max-w-[500px] rounded-[32px] bg-white p-6 text-ink shadow-[0_40px_90px_-24px_rgb(0_0_0/.5)] sm:p-9">
+    <div className="auth-card relative w-full max-w-[500px] rounded-[32px] bg-white p-6 text-ink sm:p-9">
       {signedIn ? (
         <div role="status" className="swap">
           <H className="text-[38px]!">You're signed in</H>
@@ -79,7 +79,7 @@ export default function AuthCard({ initial = "join", heading: H = "h2" }: { init
       ) : (
         <>
           <div role="group" aria-label="Join or log in" className="mb-7 grid grid-cols-2 rounded-full bg-lilac p-1.5">
-            {([["join", "Join"], ["login", "Log in"]] as [Mode, string][]).map(([m, l]) => <button key={m} aria-pressed={mode === m} onClick={() => swap(m)} className={`h-[52px] rounded-full text-[19px] font-bold transition-colors ${mode === m ? "bg-indigo text-white" : "text-soft hover:text-ink"}`}>{l}</button>)}
+            {([["join", "Join"], ["login", "Log in"]] as [Mode, string][]).map(([m, l]) => <button key={m} aria-pressed={mode === m} onClick={() => swap(m)} className={`h-[52px] rounded-full text-[19px] font-bold transition-all ${mode === m ? "bg-indigo text-white shadow-[0_8px_20px_-10px_rgb(91_76_240/.9)]" : "text-soft hover:text-ink"}`}>{l}</button>)}
           </div>
           <H className="text-[clamp(32px,3.2vw,42px)]!">{step === "code" ? "Check your email" : join ? "Join Tebesa free" : forgot ? "New password" : "Welcome back"}</H>
           <form noValidate onSubmit={submit} className="mt-6">

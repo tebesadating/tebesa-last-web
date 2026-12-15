@@ -140,7 +140,9 @@ async function checkout(e: Env, body: any, now: number): Promise<Response> {
     amount: usd(cents), currency: "USD", paymentMethodsKeys: ["*"], backUrl: BACK_URL,
     externalId: pay.id, metadata: { user_id: me.id, plan: planId, app: "tebesa" },
   };
-  if (em?.email) order.customer = { email: em.email };
+  // Paymegate requires customer.email. Telegram-only members have none: use a stand-in address on our own domain
+  // (no personal data in it); the card page can still ask the payer for their own email.
+  order.customer = { email: em?.email || `member-${String(me.id).slice(0, 8)}@users.tebesadating.com` };
   let r: Response;
   try {
     r = await (e.fetchFn ?? fetch)(`${API}/v1/orders`, {

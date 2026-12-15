@@ -95,4 +95,8 @@ ok((await call({ action: "info" }))[1].card === true && (await call({ action: "i
 ok((await call({ action: "status", initData: initData(77) }))[0] === 403, "status: non-admin refused");
 ok((await call({ action: "status", initData: initData(5) }, env({ db: { from: (t: string) => from(t) } })))[1].api_key === true, "status: admin sees which secrets are set");
 ok(await verifySignature(WH, "1765713600", "{}", createHmac("sha256", WH).update("1765713600.{}").digest("base64url"), 1765713600_000), "signature helper (base64url, unpadded)");
+// Telegram-only member (no email): Paymegate still gets a customer email (stand-in on our domain)
+T.email_identities.length = 0;
+await call({ action: "checkout", plan: "month", initData: initData(77) });
+ok(orders.at(-1).b.customer.email === "member-11111111@users.tebesadating.com", "no email -> stand-in customer email", orders.at(-1).b.customer);
 console.log(fails ? `${fails} FAILED` : "ALL OK"); if (fails) Deno.exit(1);

@@ -218,9 +218,9 @@ export function AddisAbaba() {
 
 export function CityGrid() {
   return (
-    <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
       {CITIES.map(([name, text, to]) => (
-        <li key={name} className="border-t-2 border-ink/10 py-5"><h3 className="h3">{to ? <Link to={to} className="underline decoration-indigo decoration-2 underline-offset-4 hover:text-indigo">{name}</Link> : name}</h3><p className="mt-1.5 text-soft">{text}</p></li>
+        <li key={name} className="city"><h3 className="h3">{to ? <Link to={to} className="underline decoration-indigo decoration-2 underline-offset-4 hover:text-indigo">{name}</Link> : name}</h3><p className="mt-1.5 text-soft">{text}</p></li>
       ))}
     </ul>
   );

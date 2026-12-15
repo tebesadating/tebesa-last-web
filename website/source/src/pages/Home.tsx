@@ -14,8 +14,8 @@ function Hero() {
   const [mode, setMode] = useState<"join" | "login">("join");
   useEffect(() => setMode(hash === "#login" ? "login" : "join"), [hash]);
   return (
-    <section className="overflow-hidden bg-night text-white">
-      <div className="wrap grid gap-x-14 gap-y-9 pt-10 pb-14 lg:grid-cols-[1.15fr_.85fr] lg:grid-rows-[auto_1fr] lg:pt-16 lg:pb-16">
+    <section className="aura hero-aura overflow-hidden text-white">
+      <div className="wrap grid gap-x-14 gap-y-9 pt-10 pb-16 lg:grid-cols-[1.15fr_.85fr] lg:grid-rows-[auto_1fr] lg:pt-16 lg:pb-16">
         <div className="min-w-0">
           <div className="hero-stage">
             {/* To use your own photos, replace the three files in public/hero (keep the names). */}
@@ -34,16 +34,16 @@ function Hero() {
 function Languages() {
   const [i, setI] = useState(0);
   return (
-    <section className="band">
+    <section className="band wash">
       <div className="wrap grid items-center gap-x-16 gap-y-12 lg:grid-cols-[1.1fr_.9fr]">
         <Reveal>
-          <h2 className="h2">Chat in the language you think in</h2>
+          <h2 className="h2 kick">Chat in the language you think in</h2>
           <p className="lead mt-6 text-soft">Tebesa speaks six. Choose one and watch the app change.</p>
           <div className="mt-9 grid max-w-[520px] grid-cols-2 gap-3" role="group" aria-label="Choose a language">
-            {LANGS.map((l, n) => <button key={l.code} aria-pressed={i === n} onClick={() => setI(n)} className={`min-h-[60px] rounded-2xl px-4 text-start text-[18px] font-semibold transition-colors ${i === n ? "bg-indigo text-white" : "bg-lilac hover:bg-[#e2dbff]"}`}>{l.name}</button>)}
+            {LANGS.map((l, n) => <button key={l.code} aria-pressed={i === n} onClick={() => setI(n)} className="pill min-h-[60px] rounded-2xl px-5 text-start text-[18px] font-semibold">{l.name}</button>)}
           </div>
         </Reveal>
-        <Reveal delay={120} className="flex justify-center"><Phone><HomeScreen lang={LANGS[i]} /></Phone></Reveal>
+        <Reveal delay={120} className="glow float flex justify-center"><Phone><HomeScreen lang={LANGS[i]} /></Phone></Reveal>
       </div>
     </section>
   );
@@ -58,16 +58,16 @@ function Features() {
   const [i, setI] = useState(0);
   const t = TABS[i];
   return (
-    <section className="transition-colors duration-500" style={{ background: t.bg }}>
+    <section className="tint transition-colors duration-500" style={{ background: t.bg }}>
       <div className="wrap band text-white">
         <div role="tablist" aria-label="Features" className="chips -mx-5 flex gap-2.5 overflow-x-auto px-5">
           {TABS.map((x, n) => <button key={x.name} id={`tab${n}`} role="tab" aria-selected={i === n} aria-controls="panel" tabIndex={i === n ? 0 : -1} onClick={() => setI(n)}
             onKeyDown={(e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { const m = (n + d + TABS.length) % TABS.length; setI(m); document.getElementById(`tab${m}`)?.focus(); } }}
-            className={`shrink-0 rounded-full px-6 py-3 font-semibold transition-colors ${i === n ? "bg-white text-ink" : "bg-white/12 hover:bg-white/20"}`}>{x.name}</button>)}
+            className={`shrink-0 rounded-full px-6 py-3 font-semibold transition-colors ${i === n ? "bg-white text-ink shadow-[0_12px_28px_-14px_rgb(0_0_0/.6)]" : "bg-white/10 ring-1 ring-white/15 ring-inset hover:bg-white/18"}`}>{x.name}</button>)}
         </div>
         <div id="panel" role="tabpanel" aria-labelledby={`tab${i}`} key={i} className="swap mt-12 grid items-center gap-x-16 gap-y-12 lg:grid-cols-[1.2fr_.8fr]">
           <div><h2 className="h2">{t.title}</h2><p className="lead mt-6 text-white/85">{t.body}</p></div>
-          <div className="flex justify-center"><Phone>{t.screen}</Phone></div>
+          <div className="glow float flex justify-center"><Phone>{t.screen}</Phone></div>
         </div>
       </div>
     </section>
@@ -80,11 +80,11 @@ function Starters() {
   return (
     <section className="band overflow-hidden">
       <div className="wrap mb-10 flex flex-wrap items-end justify-between gap-6">
-        <h2 className="h2 max-w-[15ch]">Better than “hi dear”</h2>
-        <div className="flex gap-3">{([[-1, "Previous", "m15 5-7 7 7 7"], [1, "Next", "m9 5 7 7-7 7"]] as [number, string, string][]).map(([d, l, p]) => <button key={l} aria-label={l} onClick={() => go(d)} className="grid h-14 w-14 place-items-center rounded-full bg-lilac transition-colors hover:bg-indigo hover:text-white"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="rtl:-scale-x-100" aria-hidden><path d={p} /></svg></button>)}</div>
+        <h2 className="h2 kick max-w-[15ch]">Better than “hi dear”</h2>
+        <div className="flex gap-3">{([[-1, "Previous", "m15 5-7 7 7 7"], [1, "Next", "m9 5 7 7-7 7"]] as [number, string, string][]).map(([d, l, p]) => <button key={l} aria-label={l} onClick={() => go(d)} className="grid h-14 w-14 place-items-center rounded-full bg-white shadow-[0_0_0_1px_var(--color-line),0_10px_24px_-16px_rgb(29_21_71/.5)] transition-colors hover:bg-indigo hover:text-white"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="rtl:-scale-x-100" aria-hidden><path d={p} /></svg></button>)}</div>
       </div>
       <div ref={rail} className="rail" tabIndex={0} role="region" aria-label="Conversation starters">
-        {STARTERS.map((s) => <figure key={s.q} className="flex min-h-[380px] w-[min(360px,82vw)] flex-col justify-between rounded-[28px] p-8" style={{ background: s.bg, color: s.fg }}><p className="font-display text-[36px] font-bold leading-[1.08] tracking-tight">{s.q}</p><figcaption className="text-[18px] opacity-90">{s.why}</figcaption></figure>)}
+        {STARTERS.map((s) => <figure key={s.q} className="flex min-h-[380px] w-[min(360px,82vw)] flex-col justify-between rounded-[28px] p-8 shadow-[inset_0_0_0_1px_rgb(255_255_255/.12),0_24px_50px_-30px_rgb(29_21_71/.55)] transition-transform duration-300 hover:-translate-y-1.5" style={{ background: s.bg, color: s.fg }}><p className="font-display text-[36px] font-bold leading-[1.08] tracking-tight">{s.q}</p><figcaption className="text-[18px] opacity-90">{s.why}</figcaption></figure>)}
       </div>
     </section>
   );
@@ -93,11 +93,11 @@ function Starters() {
 function SafetyBand() {
   const rows = [["Block in two taps", "They can't message you or see your profile again."], ["Report anyone", "Our team looks at it. The person won't know it was you."], ["Ghost Mode", "Only people you've liked can see you. Part of Tebesa Plus."]];
   return (
-    <section className="bg-pine text-white">
+    <section className="aura-pine text-white">
       <Tibeb height={44} base="#0B3F43" a="#14B8A6" b="#F5A524" c="#9FE3DA" />
       <div className="wrap band grid gap-x-16 gap-y-12 lg:grid-cols-2">
-        <Reveal><h2 className="h2">You decide who gets close</h2><p className="lead mt-6 mb-9 text-white/85">Leave any conversation, for any reason, whenever you like.</p><Link to="/safety-and-privacy/" className="btn btn-line">Read our safety tips</Link></Reveal>
-        <div>{rows.map(([t, b], n) => <Reveal key={t} delay={n * 90}><div className="border-t border-white/25 py-6"><h3 className="h3">{t}</h3><p className="mt-2 text-white/80">{b}</p></div></Reveal>)}</div>
+        <Reveal><h2 className="h2 kick">You decide who gets close</h2><p className="lead mt-6 mb-9 text-white/85">Leave any conversation, for any reason, whenever you like.</p><Link to="/safety-and-privacy/" className="btn btn-line">Read our safety tips</Link></Reveal>
+        <div>{rows.map(([t, b], n) => <Reveal key={t} delay={n * 90}><div className="safe-row border-t border-white/15 py-7"><h3 className="h3">{t}</h3><p className="mt-2 text-white/80">{b}</p></div></Reveal>)}</div>
       </div>
     </section>
   );
@@ -114,8 +114,8 @@ function Intro() {
   ];
   return (
     <section id="about" className="bg-lilac"><div className="wrap band">
-      <Reveal><h2 className="h2 max-w-[18ch]">Online dating in Ethiopia, made simple</h2><p className="lead mt-6 text-soft">Tebesa Dating is a free Ethiopian and Habesha dating site and app for singles aged 18 and over who want to meet Ethiopian singles in Ethiopia and worldwide, for love, marriage or friendship.</p></Reveal>
-      <div className="mt-10 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">{items.map(([t, b]) => <div key={t} className="border-t-2 border-ink/10 py-6"><h3 className="h3">{t}</h3><p className="mt-2 text-soft">{b}</p></div>)}</div>
+      <Reveal><h2 className="h2 kick max-w-[18ch]">Online dating in Ethiopia, made simple</h2><p className="lead mt-6 text-soft">Tebesa Dating is a free Ethiopian and Habesha dating site and app for singles aged 18 and over who want to meet Ethiopian singles in Ethiopia and worldwide, for love, marriage or friendship.</p></Reveal>
+      <div className="feat mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">{items.map(([t, b]) => <div key={t}><h3 className="h3">{t}</h3><p className="mt-2 text-soft">{b}</p></div>)}</div>
     </div></section>
   );
 }
@@ -123,7 +123,7 @@ function Intro() {
 function Cities() {
   return (
     <section className="pt-[clamp(72px,9vw,136px)]"><div className="wrap">
-      <h2 className="h2">Dating in Ethiopia, city by city</h2><p className="lead mt-6 mb-10 text-soft">Choose your region and meet people close by. New to dating here? Read our <Link to="/ethiopian-dating/" className="link">guide to Ethiopian dating</Link>.</p>
+      <h2 className="h2 kick">Dating in Ethiopia, city by city</h2><p className="lead mt-6 mb-10 text-soft">Choose your region and meet people close by. New to dating here? Read our <Link to="/ethiopian-dating/" className="link">guide to Ethiopian dating</Link>.</p>
       <CityGrid />
     </div></section>
   );
@@ -134,15 +134,15 @@ export default function Home() {
     <>
       <Hero /><Languages /><Features /><Starters /><Intro /><SafetyBand /><Cities />
       <section className="band"><div className="wrap">
-        <Reveal><h2 className="h2">Free to use. Plus when you want more.</h2><p className="lead mt-6 mb-10 text-soft">Matching and chatting cost nothing. <Link to="/plus/" className="link">See what Tebesa Plus adds</Link></p></Reveal>
+        <Reveal><h2 className="h2 kick">Free to use. Plus when you want more.</h2><p className="lead mt-6 mb-10 text-soft">Matching and chatting cost nothing. <Link to="/plus/" className="link">See what Tebesa Plus adds</Link></p></Reveal>
         <Plans />
       </div></section>
       <section className="bg-lilac"><div className="wrap band grid gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]">
-        <div><h2 className="h2">Good questions</h2><p className="mt-6"><Link to="/help/" className="link">See all questions</Link></p></div>
+        <div><h2 className="h2 kick">Good questions</h2><p className="mt-6"><Link to="/help/" className="link">See all questions</Link></p></div>
         <Accordion items={PAGE_FAQ["/"].map((f) => ({ ...f, group: "" }))} />
       </div></section>
-      <section id="get" className="scroll-mt-[72px] bg-night text-white"><div className="wrap band grid items-center gap-x-16 gap-y-10 lg:grid-cols-2">
-        <div><h2 className="h2 max-w-[14ch]">Your person might already be here</h2><p className="lead mt-6 text-white/85">Get the app on Android. On iPhone or a computer, join on Telegram.</p></div>
+      <section id="get" className="aura scroll-mt-[72px] text-white"><div className="wrap band grid items-center gap-x-16 gap-y-10 lg:grid-cols-2">
+        <div><h2 className="h2 kick max-w-[14ch]">Your person might already be here</h2><p className="lead mt-6 text-white/85">Get the app on Android. On iPhone or a computer, join on Telegram.</p></div>
         <GetButtons />
       </div></section>
     </>

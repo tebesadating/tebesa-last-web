@@ -5,7 +5,8 @@ import { Mark, Portrait } from "./ui";
 /** Phone frame. The screens below mirror the real Tebesa app. */
 export function Phone({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative aspect-[300/610] w-[300px] max-w-full shrink-0 overflow-hidden rounded-[44px] border-[9px] border-[#0d0a24] bg-paper text-ink shadow-[0_40px_80px_-24px_rgb(13_10_36/.55)] ${className}`}>
+    <div className={`phone relative aspect-[300/610] w-[300px] max-w-full shrink-0 overflow-hidden rounded-[46px] border-[9px] border-[#0d0a24] bg-paper text-ink ${className}`}>
+      <span className="phone-island" aria-hidden />
       <div className="flex h-full flex-col text-[13px] leading-snug">
         <div className="flex h-8 shrink-0 items-center justify-between px-5 text-[11px] font-semibold"><span>9:41</span><span className="h-2.5 w-5 rounded-[3px] border border-ink/60 p-px"><span className="block h-full w-4/5 rounded-[1px] bg-ink/70" /></span></div>
         {children}
