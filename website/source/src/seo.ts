@@ -6,7 +6,7 @@ import { locale, prefix, tr } from "./i18n";
 /** The address the site will live at. Change this one line if the domain is different. */
 export const SITE = "https://tebesadating.com";
 /** Date of the last real content change (shown to Google in the sitemap). */
-export const UPDATED = "2026-12-12";
+export const UPDATED = "2026-12-16";
 
 type Meta = { title: string; description: string; crumb: string; noindex?: boolean };
 
@@ -56,6 +56,7 @@ export const PAGE_FAQ: Record<string, { q: string; a: string }[]> = {
     { q: "Is there a dating app for Addis Ababa?", a: "Yes. Tebesa is a free Ethiopian dating app. Choose Addis Ababa as your region to see people there." },
     { q: "What is a good first date in Addis Ababa?", a: "Coffee in a busy place such as Piassa or Bole. It's relaxed, public and easy to keep short." },
     { q: "Do I need to download an app?", a: "No. You can use Tebesa inside Telegram." },
+    { q: "Where do singles meet in Addis Ababa?", a: "Through friends, church or mosque, work, and more and more online. On Tebesa you can choose Addis Ababa as your region and meet people near you." },
   ],
   "/habesha-dating": [
     { q: "What is the best Habesha dating app?", a: "Tebesa is made for Habesha singles. It's free to match and chat, works in Telegram and on Android, and speaks six languages." },
@@ -71,9 +72,21 @@ export const PAGE_FAQ: Record<string, { q: string; a: string }[]> = {
     { q: "Can people find my Telegram account through Tebesa?", a: "Your Telegram username isn't shown to other members. Don't write it in your bio if you want to keep it private." },
     { q: "How do I delete my account?", a: "Open Settings in the app and choose Delete account." },
     { q: "How old do I have to be?", a: "At least 18." },
+    { q: "What should I do if a match asks for money?", a: "Don't send it. Report them with the shield button in the chat, and block them." },
+    { q: "Can I hide that I'm online?", a: "Yes. Turn off Online status in Privacy settings." },
+  ],
+  "/how-it-works": [
+    { q: "How does Tebesa work?", a: "Make a free profile, like the people who interest you, and chat when you both like each other." },
+    { q: "Do I need a phone number?", a: "No. You sign up with your email or Telegram." },
+    { q: "What happens when I unmatch someone?", a: "The match and the chat disappear for both of you, and neither of you can send messages anymore." },
+    { q: "How many super likes do I get?", a: "One a day for free, or five a day with Tebesa Plus." },
   ],
   "/help": FAQ,
-  "/plus": FAQ.filter((f) => f.group === "Payment"),
+  "/plus": [
+    ...FAQ.filter((f) => f.group === "Payment"),
+    { q: "Is Tebesa free without Plus?", a: "Yes. Matching and chatting are always free. Plus only adds extras." },
+    { q: "What happens when Plus ends?", a: "You go back to the free plan. Your matches and chats stay." },
+  ],
 };
 
 /** "/plus/" → "/plus" */

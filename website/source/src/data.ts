@@ -34,6 +34,7 @@ export const PERKS = [
   ["Rewind", "Bring back the last person you swiped."],
   ["3 messages a day before a match", "Say hello first."],
   ["Ghost Mode", "Browse privately and stay out of everyone's Likes list."],
+  ["5 super likes a day", "Stand out to five people every day instead of one."],
 ];
 
 /* Words taken from the app's own language files. */

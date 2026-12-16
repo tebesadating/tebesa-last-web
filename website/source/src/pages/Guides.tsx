@@ -34,6 +34,18 @@ export const HomeButtons = ({ telegram }: { telegram?: boolean }) => (
     {telegram && <a href={BOT} target="_blank" rel="noopener noreferrer" className="btn btn-line min-h-[60px]! rounded-full! border-white! px-10! text-[19px] text-white!">Open in Telegram</a>}
   </div>
 );
+/** "Keep reading": links to related pages, so every page is reachable from several others. */
+export const Related = ({ links }: { links: [string, string][] }) => (
+  <section className="bg-lilac"><div className="wrap band"><h2 className="h2 mb-8">Keep reading</h2>
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{links.map(([to, t]) => <li key={to}><Link to={to} className="card block h-full text-[20px] font-semibold text-ink hover:text-indigo">{t} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span></Link></li>)}</ul>
+  </div></section>
+);
+export const R = {
+  how: ["/how-it-works/", "How Tebesa works"], plus: ["/plus/", "Tebesa Plus"], safety: ["/safety-and-privacy/", "Safety and privacy"],
+  habesha: ["/habesha-dating/", "Habesha dating"], telegram: ["/habesha-telegram-dating/", "Habesha dating on Telegram"],
+  ethiopian: ["/ethiopian-dating/", "Ethiopian dating"], singles: ["/meet-ethiopian-singles/", "Meet Ethiopian singles"],
+  addis: ["/dating-in-addis-ababa/", "Dating in Addis Ababa"], help: ["/help/", "Help and questions"], about: ["/about-us/", "About Tebesa"],
+} as Record<string, [string, string]>;
 const HomeCta = ({ title, telegram }: { title: string; telegram?: boolean }) => (
   <section className="bg-indigo text-white"><div className="wrap band"><h2 className="h2 max-w-[18ch]">{title}</h2><HomeButtons telegram={telegram} /></div></section>
 );
@@ -63,6 +75,7 @@ export function HabeshaDating() {
         <p><L to="/how-it-works/">See how Tebesa works, step by step</L></p>
       </Part>
       <Questions path="/habesha-dating" />
+      <Related links={[R.telegram, R.singles, R.how]} />
       <HomeCta title="Meet Habesha singles today" />
     </>
   );
@@ -97,6 +110,7 @@ export function HabeshaTelegramDating() {
         <p><L to="/habesha-dating/">Read about Habesha dating on Tebesa</L></p>
       </Part>
       <Questions path="/habesha-telegram-dating" tint />
+      <Related links={[R.habesha, R.safety, R.how]} />
       <HomeCta title="Start dating on Telegram" telegram />
     </>
   );
@@ -139,6 +153,7 @@ export function EthiopianDating() {
         <p>Prefer Telegram? <L to="/habesha-telegram-dating/">Read about Habesha dating on Telegram</L></p>
       </Part>
       <Questions path="/ethiopian-dating" tint />
+      <Related links={[R.addis, R.singles, R.habesha]} />
       <GetApp />
     </>
   );
@@ -178,6 +193,7 @@ export function MeetSingles() {
         <p>Download the <L to="/#get">Android app</L> or join in Telegram. Add your photos, say who you'd like to meet, and start swiping. It's free. See <L to="/how-it-works/">how Tebesa works</L>.</p>
       </Part>
       <Questions path="/meet-ethiopian-singles" />
+      <Related links={[R.addis, R.ethiopian, R.plus]} />
       <GetApp title="Someone's waiting to hear from you" />
     </>
   );
@@ -201,16 +217,28 @@ export function AddisAbaba() {
           ["Later on: a coffee ceremony", "Slow and personal. Save it for when you know each other better."],
         ]} />
       </Part>
-      <Part title="Getting there and back">
+      <Part title="Areas at a glance" tint><Notes items={[
+        ["Bole", "Cafés, restaurants and the airport road. Easy for a first coffee after work."],
+        ["Kazanchis", "Central and close to many offices. Good for a lunchtime meeting."],
+        ["Piassa", "The old heart of the city, with historic coffee houses and pastry shops."],
+        ["Sarbet and Old Airport", "Quieter streets with relaxed cafés and restaurants."],
+        ["CMC and Ayat", "Newer neighbourhoods in the east. If one of you lives far away, agree on a place in the middle."],
+      ]} /></Part>
+      <Part title="Customs worth knowing">
+        <p>Many couples keep things private at first, and families often meet only when it's serious. It's normal to take things slowly, and to talk about faith and family early.</p>
+        <p>Whoever invites often pays, but splitting the bill is more and more common. If you're not sure, ask. It isn't rude.</p>
+      </Part>
+      <Part title="Getting there and back" tint>
         <p>Book your own ride in both directions, and don't be picked up from home on a first date. When you agree a time, say whether you mean Ethiopian or international time. “3 o'clock” can be 9 in the morning.</p>
       </Part>
-      <Part title="Stay safe" tint>
+      <Part title="Stay safe">
         <p>Tell a friend where you'll be, meet in daylight, and leave when you want to. Don't share your home address early on. There's more in our <L to="/safety-and-privacy/">safety tips</L>.</p>
       </Part>
-      <Part title="Outside the capital">
+      <Part title="Outside the capital" tint>
         <p>Tebesa works in <L to="/meet-ethiopian-singles/#cities">cities across Ethiopia</L>, including Adama, Hawassa and Bahir Dar. New to dating here? Read about <L to="/ethiopian-dating/">Ethiopian dating customs</L>.</p>
       </Part>
-      <Questions path="/dating-in-addis-ababa" tint />
+      <Questions path="/dating-in-addis-ababa" />
+      <Related links={[R.singles, R.ethiopian, R.safety]} />
       <GetApp title="Meet someone in Addis" />
     </>
   );

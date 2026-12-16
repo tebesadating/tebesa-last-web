@@ -6,7 +6,7 @@ import { Accordion, Plans, Reveal, Tibeb } from "../components/ui";
 import { EMAIL, FAQ, LANGS, PERKS, TELEGRAM, TELEGRAM_NAME } from "../data";
 import { PAGE_FAQ } from "../seo";
 import { tr } from "../i18n";
-import { Notes, Part } from "./Guides";
+import { Notes, Part, R, Related } from "./Guides";
 
 export function Top({ title, lead, crumb, bg = "#1D1547", children }: { title: string; lead?: string; crumb?: string; bg?: string; children?: ReactNode }) {
   return (
@@ -24,7 +24,7 @@ export const GetApp = ({ title = "Ready to meet someone?" }) => (
 export function HowItWorks() {
   const steps: [string, string, ReactNode][] = [
     ["Choose your language", "Amharic, English, Afaan Oromoo, Tigrinya, Somali or Arabic. Then sign up with your email or Telegram. We never ask for your phone number.", <HomeScreen lang={LANGS[0]} />],
-    ["Tell people who you are", "Add at least two photos and a few words about yourself, what you're looking for and where you live. You'll see your profile the way others will before you finish.", <ProfileScreen />],
+    ["Tell people who you are", "Add at least one photo and a few words about yourself, what you're looking for and where you live. You'll see your profile the way others will before you finish.", <ProfileScreen />],
     ["Say yes or no", "Swipe right if you like someone and left if you don't. The score on each card shows how much you share.", <DiscoverScreen name="Yonas" age={30} place="Bahir Dar, Amhara" pct={85} look={1} />],
     ["Start talking", "If you both say yes, you match and the chat opens. Meet for buna when you're both ready.", <ChatScreen />],
   ];
@@ -39,6 +39,16 @@ export function HowItWorks() {
           </section>
         ))}
       </div>
+      <Part title="More than a swipe" tint><Notes items={[
+        ["Super like", "Want them to notice you? A super like puts a star on your card and tells them on Telegram. You get one a day, or five with Tebesa Plus."],
+        ["Seen", "Two ticks under your message show that it was read. You each choose this in Privacy, and if either of you turns it off, neither of you sees it."],
+        ["Online now", "A green dot shows that a match is on Tebesa right now. Turn it off in Privacy if you'd rather browse quietly."],
+        ["Verified badge", "A blue check means the Tebesa team has checked the profile."],
+        ["Unmatch", "Changed your mind? Unmatch, and the chat disappears for both of you. They can't message you again."],
+        ["One account, three ways in", "Use the same account in Telegram, in the Android app or in your web browser."],
+      ]} /></Part>
+      <Part title="Questions"><Accordion items={PAGE_FAQ["/how-it-works"].map((f) => ({ ...f, group: "" }))} /></Part>
+      <Related links={[R.plus, R.safety, R.habesha]} />
       <GetApp />
     </>
   );
@@ -58,7 +68,13 @@ export function Plus() {
       <section id="prices" className="scroll-mt-[72px] bg-night text-white"><div className="wrap band"><h2 className="h2 mb-10">Prices</h2><Plans dark />
         <p className="mt-8 max-w-[68ch] text-white/80">Pay after you've installed the app and made an account. If Plus doesn't turn on, send us your receipt: <a className="underline underline-offset-4" href={TELEGRAM} target="_blank" rel="noopener noreferrer">{TELEGRAM_NAME}</a> · <a className="underline underline-offset-4" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
       </div></section>
-      <section className="band"><div className="wrap grid gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]"><h2 className="h2">About payment</h2><Accordion items={FAQ.filter((f) => f.group === "Payment")} /></div></section>
+      <Part title="Free or Plus?"><Notes items={[
+        ["Free for everyone", "Make a profile, like people, match, chat and send one super like a day. There's no time limit."],
+        ["Plus when you want it", "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you."],
+        ["Pay in Birr or by card", "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad."],
+      ]} /></Part>
+      <section className="band bg-lilac"><div className="wrap grid gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]"><h2 className="h2">About payment</h2><Accordion items={PAGE_FAQ["/plus"].map((f) => ({ ...f, group: "" }))} /></div></section>
+      <Related links={[R.how, R.help, R.safety]} />
     </>
   );
 }
@@ -86,7 +102,20 @@ export function Safety() {
         ["They can't see", "Your Telegram username, or your messages with anyone else."],
         ["Google can't see", "Your profile, photos and chats aren't pages on this website, so they aren't in its search results."],
       ]} /><p>For everything we store and why, read our <Link to="/privacy/" className="link">privacy page</Link>.</p></Part>
+      <Part title="Scams to know about" tint><Notes items={[
+        ["The travel or emergency story", "They're about to visit, or someone is in hospital, and they need money right now. Real matches don't ask for money."],
+        ["The fake Tebesa admin", "Someone says they work for Tebesa and asks for a code, a payment or your password. We only write from @tebesaadmin, and we never ask for codes."],
+        ["The investment tip", "A new match wants to help you earn with crypto, forex or a business that can't fail. End the chat and report it."],
+        ["Leaving the app too fast", "They push to move to WhatsApp or another app before you've met. Take your time: here you can block and report."],
+      ]} /></Part>
+      <Part title="Your privacy controls"><Notes items={[
+        ["Read receipts", "Choose whether matches see when you've read their messages."],
+        ["Online status", "Choose whether the green online dot shows to your matches."],
+        ["Ghost Mode", "With Tebesa Plus, only people you've liked see you in Discover."],
+        ["Unmatch and block", "Unmatch to end a chat for both of you. Block to stop someone from finding you at all."],
+      ]} /></Part>
       <Part title="Questions" tint><Accordion items={PAGE_FAQ["/safety-and-privacy"].map((f) => ({ ...f, group: "" }))} /></Part>
+      <Related links={[R.help, R.telegram, R.addis]} />
     </>
   );
 }
@@ -99,7 +128,14 @@ export function About() {
       <section className="bg-lilac"><div className="wrap band grid items-center gap-x-16 gap-y-10 lg:grid-cols-[.8fr_1.2fr]"><h2 className="h2">The pattern</h2><div><Tibeb height={110} className="overflow-hidden rounded-3xl" /><p className="lead mt-6 text-soft">The woven border on this site is our take on tibeb, the edge of a habesha kemis. Two threads start apart and end up as one cloth. We couldn't think of a better picture of what we do.</p></div></div></section>
       <Part title="How Tebesa makes money"><p>Tebesa is free to use. Some people pay for <Link to="/plus/" className="link">Tebesa Plus</Link>, which adds extras like seeing who already likes you.</p></Part>
       <Part title="Who it's for" tint><p>Adults aged 18 and over, in Ethiopia or anywhere Ethiopians have made a home. If you think someone younger is on Tebesa, please report them.</p><p>Not sure where to start? Read <Link to="/meet-ethiopian-singles/" className="link">how to meet Ethiopian singles</Link> or how we handle <Link to="/safety-and-privacy/" className="link">safety and privacy</Link>.</p></Part>
+      <Part title="What we believe"><Notes items={[
+        ["Respect first", "Reports are read by a real person on our team, and people who break the rules are suspended or banned."],
+        ["Your data is yours", "We don't sell it, and you can delete your account at any time in Settings."],
+        ["Your language", "Tebesa speaks Amharic, Afaan Oromoo, Tigrinya, Somali, Arabic and English."],
+      ]} /></Part>
+      <Part title="Where you can use Tebesa" tint><p>In Telegram with our bot, in the Android app and in any web browser. Your account is the same everywhere, so you can start on one and carry on with another.</p></Part>
       <Part title="Contact us"><p>Questions, problems or ideas? <a className="link" href={TELEGRAM} target="_blank" rel="noopener noreferrer">Message {TELEGRAM_NAME} on Telegram</a></p><p>Email: <a className="link" dir="ltr" href={`mailto:${EMAIL}`}>{EMAIL}</a></p></Part>
+      <Related links={[R.how, R.ethiopian, R.habesha]} />
       <GetApp title="Come and meet someone" />
     </>
   );
