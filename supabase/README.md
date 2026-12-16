@@ -21,3 +21,9 @@ Security model: every table has RLS on and no policies, and anon/authenticated h
 Cron jobs: `tebesa-close-card-checkouts` (daily, closes unpaid card checkouts older than 2 days), `tebesa-gold-expiry` (06:00 UTC, needs Vault secret `cron_secret` = edge secret `CRON_SECRET`), `tebesa-clean-login-tokens` (15 min), `tebesa-clean-sessions` (daily), `tebesa-clean-email-orphans` (daily), `tebesa-end-suspensions` (hourly).
 
 Audit 2026-12-14: see the Claude project doc `supabase-audit-2026-12-14.md`.
+
+## tebesa-social (2026-12-16)
+Unmatch for both people, super likes (1 a day free, 5 with Plus), read receipts and "online now" saved on the server.
+`functions/tebesa-social` (verify_jwt off, own sign-in: Mini App initData or gateway session; tests: `test-social.ts`).
+`functions/tebesa-chat` (v17) now hides unmatched chats, and shows "Seen" / online only when people allow it.
+Tables: `migrations/20261216_social_super_likes_unmatches.sql`. rapid-processor is not changed.

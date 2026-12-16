@@ -1,0 +1,250 @@
+// Supabase Edge Function: tebesa-social — unmatch, super likes, read-receipt / online privacy, online status.
+// New function (2026-12-16); rapid-processor is not changed. Auth: Telegram Mini App initData or a tebesa-gateway session.
+//
+// Actions (POST JSON { action, initData | session, ... }):
+//   privacy_get                         -> { read_receipts, show_online }
+//   privacy_set { read_receipts?, show_online? } -> { read_receipts, show_online }   (saved on the server for all devices)
+//   presence    { ids: [uuid] (<=100) } -> { online: { [id]: true } }  only people who allow it, not in ghost mode,
+//                                           not blocked either way, seen in the last 5 minutes. Also marks me as seen.
+//   unmatch     { target }              -> { ok }  my like becomes a pass (the match and its notices go, by trigger),
+//                                           the chat is hidden for BOTH people and nobody can message the other again
+//                                           (table unmatches; tebesa-chat checks it) until they match again.
+//   superlike   { target }              -> { ok, matched, left }  a like that is shown with a star to the other person
+//                                           (table super_likes) and tells them on Telegram. Uses rapid-processor "swipe"
+//                                           so every like rule still applies (eligible profile, blocks, free daily swipes).
+//                                           Allowance per Addis Ababa day: 1 free, 5 with Plus.
+//   supers                              -> { ids, profiles, left, limit }  who super liked me (and I haven't answered yet),
+//                                           with small profile cards (first name, age, photos) — shown to free members too
+//
+// Secrets: BOT_TOKEN (already set). Deploy with verify_jwt = false. Rollback: delete the function (apps then fall back).
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
+const env = {
+  db: createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!),
+  botToken: Deno.env.get("BOT_TOKEN") ?? "",
+  sbUrl: Deno.env.get("SUPABASE_URL") ?? "",
+  serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+};
+Deno.serve((req) => handle(req, env));
+
+export type Env = { db: any; botToken: string; sbUrl: string; serviceKey: string;
+  fetchFn?: typeof fetch; tg?: (method: string, body: unknown) => Promise<unknown>; now?: () => number };
+
+export const SUPER_FREE = 1, SUPER_PLUS = 5;
+const ONLINE_MS = 5 * 60_000;
+const TZ_OFFSET_MS = 3 * 3600_000;   // Addis Ababa
+export const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const enc = new TextEncoder();
+const hex = (u: Uint8Array) => [...u].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function hmacRaw(key: Uint8Array, msg: string) {
+  const k = await crypto.subtle.importKey("raw", key as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
+}
+const sha256hex = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
+function safeEq(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RESTRICTED = ["banned", "deleted", "suspended"];
+export const dayStart = (now: number) => new Date(Math.floor((now + TZ_OFFSET_MS) / 86400000) * 86400000 - TZ_OFFSET_MS).toISOString();
+
+// ---- sign-in (same checks as tebesa-card / tebesa-location) ----
+async function miniAppUser(initData: string, botToken: string): Promise<number> {
+  const p = new URLSearchParams(initData);
+  const hash = p.get("hash");
+  if (!hash || !botToken || !p.has("user")) return 0;
+  p.delete("hash");
+  const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+  const secret = await hmacRaw(enc.encode("WebAppData"), botToken);
+  if (!safeEq(hex(await hmacRaw(secret, dcs)), hash)) return 0;
+  const age = Date.now() / 1000 - Number(p.get("auth_date") ?? 0);
+  if (!Number.isFinite(age) || age > 86400 || age < -30) return 0;
+  try { const id = JSON.parse(p.get("user") ?? "null")?.id; return Number.isSafeInteger(id) && id > 0 ? id : 0; } catch { return 0; }
+}
+async function sessionUser(db: any, token: string): Promise<number> {
+  if (!/^[a-f0-9]{64}$/.test(token)) return 0;
+  const { data: s } = await db.from("app_sessions").select("telegram_id,expires_at,revoked_at")
+    .eq("token_hash", await sha256hex(token)).maybeSingle();
+  if (!s || s.revoked_at || new Date(s.expires_at).getTime() <= Date.now()) return 0;
+  return Number(s.telegram_id) || 0;
+}
+/** Signed Mini App style initData for a user this function has already authenticated (same as tebesa-gateway). */
+export async function mintInitData(telegramId: number, botToken: string) {
+  const p = new URLSearchParams();
+  p.set("auth_date", String(Math.floor(Date.now() / 1000)));
+  p.set("user", JSON.stringify({ id: telegramId }));
+  const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+  const secret = await hmacRaw(enc.encode("WebAppData"), botToken);
+  p.set("hash", hex(await hmacRaw(secret, dcs)));
+  return p.toString();
+}
+
+async function isPlus(db: any, uid: string, now: number) {
+  const { data } = await db.from("subscriptions").select("expires_at").eq("user_id", uid).maybeSingle();
+  return !!data?.expires_at && new Date(data.expires_at).getTime() > now;
+}
+async function blockedEither(db: any, a: string, b: string) {
+  const { data } = await db.from("blocks").select("blocker")
+    .or(`and(blocker.eq.${a},blocked.eq.${b}),and(blocker.eq.${b},blocked.eq.${a})`).limit(1);
+  return (data ?? []).length > 0;
+}
+async function superAllowance(db: any, me: string, now: number) {
+  const limit = (await isPlus(db, me, now)) ? SUPER_PLUS : SUPER_FREE;
+  const { data } = await db.from("super_likes").select("target").eq("sender", me).gte("created_at", dayStart(now));
+  return { limit, left: Math.max(0, limit - (data ?? []).length) };
+}
+async function tgSend(e: Env, chatId: number, text: string) {
+  if (!chatId || chatId >= 4.5e15) return;   // email-only accounts have no Telegram chat
+  try {
+    if (e.tg) await e.tg("sendMessage", { chat_id: chatId, text });
+    else if (e.botToken) await fetch(`https://api.telegram.org/bot${e.botToken}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chatId, text }) });
+  } catch { /* best effort */ }
+}
+
+export async function handle(req: Request, e: Env): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "post_only" }, 405);
+  const now = e.now ? e.now() : Date.now();
+  try {
+    const raw = await req.text();
+    if (raw.length > 50_000) return json({ error: "payload_too_large" }, 413);
+    let body: any; try { body = JSON.parse(raw); } catch { return json({ error: "bad_json" }, 400); }
+    if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
+    let tid = 0;
+    if (typeof body.session === "string" && body.session) tid = await sessionUser(e.db, body.session);
+    else if (typeof body.initData === "string") tid = await miniAppUser(body.initData, e.botToken);
+    if (!tid) return json({ error: "unauthorized" }, 401);
+    const { data: me } = await e.db.from("users").select("id,name,status,read_receipts,show_online").eq("telegram_id", tid).maybeSingle();
+    if (!me) return json({ error: "no_profile" }, 403);
+    if (RESTRICTED.includes(me.status ?? "")) return json({ error: "account_restricted" }, 403);
+    const action = body.action;
+
+    if (action === "privacy_get") return json({ read_receipts: me.read_receipts !== false, show_online: me.show_online !== false });
+
+    if (action === "privacy_set") {
+      const patch: Record<string, boolean> = {};
+      if (typeof body.read_receipts === "boolean") patch.read_receipts = body.read_receipts;
+      if (typeof body.show_online === "boolean") patch.show_online = body.show_online;
+      if (!Object.keys(patch).length) return json({ error: "nothing_to_change" }, 400);
+      const { error } = await e.db.from("users").update(patch).eq("id", me.id);
+      if (error) return json({ error: "save_failed" }, 500);
+      return json({ read_receipts: patch.read_receipts ?? me.read_receipts !== false, show_online: patch.show_online ?? me.show_online !== false });
+    }
+
+    if (action === "presence") {
+      e.db.from("users").update({ last_seen: new Date(now).toISOString() }).eq("id", me.id).then(() => {}, () => {});
+      const ids = (Array.isArray(body.ids) ? body.ids : []).filter((x: unknown) => typeof x === "string" && UUID.test(x)).slice(0, 100);
+      if (!ids.length) return json({ online: {} });
+      const since = new Date(now - ONLINE_MS).toISOString();
+      const [{ data: us }, { data: bl }] = await Promise.all([
+        e.db.from("users").select("id,status,show_online,ghost_mode,last_seen").in("id", ids).gte("last_seen", since),
+        e.db.from("blocks").select("blocker,blocked").or(`blocker.eq.${me.id},blocked.eq.${me.id}`),
+      ]);
+      const blocked = new Set((bl ?? []).map((b: any) => b.blocker === me.id ? b.blocked : b.blocker));
+      const online: Record<string, true> = {};
+      for (const u of us ?? []) {
+        if (u.id === me.id || blocked.has(u.id) || RESTRICTED.includes(u.status ?? "")) continue;
+        if (u.show_online === false || u.ghost_mode === true) continue;
+        if (new Date(u.last_seen).getTime() >= now - ONLINE_MS) online[u.id] = true;
+      }
+      return json({ online });
+    }
+
+    if (action === "unmatch") {
+      const target = String(body.target ?? "");
+      if (!UUID.test(target) || target === me.id) return json({ error: "bad_target" }, 400);
+      const [a, b] = [me.id, target].sort();
+      const { data: m } = await e.db.from("matches").select("user_a").eq("user_a", a).eq("user_b", b).maybeSingle();
+      const { data: mine } = await e.db.from("swipes").select("action,created_at").eq("swiper", me.id).eq("target", target).maybeSingle();
+      if (!m && mine?.action !== "like") return json({ error: "not_matched" }, 404);
+      const at = new Date(now).toISOString();
+      // My like becomes a pass: the trigger on swipes removes the match and the like/match notices.
+      const { error: sErr } = await e.db.from("swipes").upsert(
+        { swiper: me.id, target, action: "pass", created_at: mine?.created_at ?? at }, { onConflict: "swiper,target" });
+      if (sErr) return json({ error: "unmatch_failed" }, 500);
+      await e.db.from("matches").delete().eq("user_a", a).eq("user_b", b);   // in case the trigger is missing
+      const { error: uErr } = await e.db.from("unmatches").upsert({ user_a: a, user_b: b, by_user: me.id, created_at: at }, { onConflict: "user_a,user_b" });
+      if (uErr) return json({ error: "unmatch_failed" }, 500);
+      // The conversation disappears for both people.
+      await e.db.from("chat_clears").upsert([
+        { user_id: me.id, peer_id: target, cleared_at: at }, { user_id: target, peer_id: me.id, cleared_at: at },
+      ], { onConflict: "user_id,peer_id" });
+      await e.db.from("super_likes").delete().eq("sender", me.id).eq("target", target);
+      await e.db.from("super_likes").delete().eq("sender", target).eq("target", me.id);
+      return json({ ok: true });
+    }
+
+    if (action === "supers") {
+      const { data: sl } = await e.db.from("super_likes").select("sender,created_at").eq("target", me.id)
+        .order("created_at", { ascending: false }).limit(200);
+      const senders = (sl ?? []).map((r: any) => r.sender);
+      let pending = senders;
+      if (senders.length) {   // drop people I already answered (liked or passed)
+        const { data: done } = await e.db.from("swipes").select("target").eq("swiper", me.id).in("target", senders);
+        const answered = new Set((done ?? []).map((r: any) => r.target));
+        pending = senders.filter((s: string) => !answered.has(s));
+      }
+      // Profile cards of the people who super liked me (a super like shows who sent it, also to free members).
+      const profiles: any[] = [];
+      if (pending.length) {
+        const [{ data: us }, { data: ph }, { data: bl }] = await Promise.all([
+          e.db.from("users").select("id,name,birthday,city,bio,interests,status").in("id", pending),
+          e.db.from("photos").select("user_id,url,position").in("user_id", pending).order("position"),
+          e.db.from("blocks").select("blocker,blocked").or(`blocker.eq.${me.id},blocked.eq.${me.id}`),
+        ]);
+        const blocked = new Set((bl ?? []).map((b: any) => b.blocker === me.id ? b.blocked : b.blocker));
+        const pics: Record<string, string[]> = {};
+        (ph ?? []).forEach((p: any) => { (pics[p.user_id] ??= []).push(p.url); });
+        const byId: Record<string, any> = {};
+        (us ?? []).forEach((u: any) => { byId[u.id] = u; });
+        for (const id of pending) {
+          const u = byId[id];
+          if (!u || blocked.has(id) || RESTRICTED.includes(u.status ?? "")) continue;
+          const age = u.birthday ? Math.floor((now - new Date(u.birthday).getTime()) / (365.25 * 86400000)) : null;
+          const first = String(u.name ?? "Tebesa member").split(" ")[0];
+          profiles.push({ id, name: age ? `${first}, ${age}` : first, image: pics[id]?.[0] ?? "", photos: pics[id] ?? [],
+            bio: u.bio ?? "", interests: u.interests ?? [], distance: u.city ?? "" });
+        }
+      }
+      return json({ ids: profiles.map((p) => p.id), profiles, ...(await superAllowance(e.db, me.id, now)) });
+    }
+
+    if (action === "superlike") {
+      const target = String(body.target ?? "");
+      if (!UUID.test(target) || target === me.id) return json({ error: "bad_target" }, 400);
+      if (await blockedEither(e.db, me.id, target)) return json({ error: "blocked" }, 403);
+      const { data: already } = await e.db.from("super_likes").select("sender").eq("sender", me.id).eq("target", target).maybeSingle();
+      const allow = await superAllowance(e.db, me.id, now);
+      if (already) return json({ ok: true, matched: false, left: allow.left, already: true });
+      if (allow.left <= 0) return json({ error: "super_limit", left: 0, limit: allow.limit }, 429);
+      // The like itself goes through rapid-processor, so every like rule applies (eligibility, daily swipes, match).
+      const r = await (e.fetchFn ?? fetch)(`${e.sbUrl}/functions/v1/rapid-processor`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${e.serviceKey}`, apikey: e.serviceKey },
+        body: JSON.stringify({ action: "swipe", target, dir: "like", initData: await mintInitData(tid, e.botToken) }),
+      });
+      const out: any = await r.json().catch(() => ({}));
+      if (!r.ok || !out?.ok) return json({ error: out?.error ?? "superlike_failed", ...(out?.resetAt ? { resetAt: out.resetAt } : {}) }, r.ok ? 500 : r.status);
+      const { error: insErr } = await e.db.from("super_likes").insert({ sender: me.id, target, created_at: new Date(now).toISOString() });
+      if (insErr && String(insErr.code) !== "23505") return json({ error: "superlike_failed" }, 500);
+      if (!out.matched) {   // a match already sends its own Telegram message
+        const { data: other } = await e.db.from("users").select("telegram_id").eq("id", target).maybeSingle();
+        await tgSend(e, Number(other?.telegram_id), `⭐ ${String(me.name ?? "Someone").split(" ")[0]} super liked you on Tebesa! Open Tebesa to see who.`);
+      }
+      return json({ ok: true, matched: !!out.matched, left: allow.left - 1 });
+    }
+
+    return json({ error: "unknown_action" }, 400);
+  } catch (err) {
+    console.error("social error", err);
+    return json({ error: "server_error" }, 500);
+  }
+}
