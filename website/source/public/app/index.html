@@ -112,6 +112,18 @@
   .info .vf { color:#7DD3FC; display:flex; } .info .more { margin-inline-start:auto; width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.2); display:grid; place-items:center; }
   .info .pl { font-size:14px; margin-top:4px; opacity:.95; display:flex; gap:6px; align-items:center; }
   .info .bio { font-size:14px; line-height:20px; margin-top:8px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  /* Discover card: place, faith, height, interests as glass chips on the photo */
+  .scard .info { padding:120px 20px 20px; background:linear-gradient(transparent, rgba(0,0,0,.35) 30%, rgba(0,0,0,.86)); }
+  .scard .info .nm { letter-spacing:-.3px; text-shadow:0 1px 8px rgba(0,0,0,.35); }
+  .scard .info .bio { -webkit-line-clamp:2; }
+  .dchips { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; max-height:72px; overflow:hidden; }
+  .dchip { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:16px; font-size:13px; font-weight:600; line-height:18px; color:#fff; white-space:nowrap;
+           background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+           animation:chipIn .4s cubic-bezier(.2,.9,.3,1.2) both; }
+  .dchip.faith { background:rgba(245,165,36,.30); border-color:rgba(245,165,36,.6); }
+  .dchip.same { background:linear-gradient(135deg, rgba(91,76,240,.9), rgba(20,184,166,.9)); border-color:transparent; box-shadow:0 2px 10px rgba(91,76,240,.35); }
+  .dchip.more { background:rgba(0,0,0,.28); }
+  @keyframes chipIn { from { opacity:0; transform:translateY(8px) scale(.92); } }
   .info .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .info .tags span { background:rgba(255,255,255,.2); border-radius:14px; padding:6px 10px; font-size:12px; font-weight:600; }
   .block { background:var(--chip); border-radius:16px; padding:16px; margin-bottom:12px; } .block .label { margin-bottom:8px; }
   .block p { margin:0; font-size:16px; line-height:23px; white-space:pre-wrap; word-break:break-word; }
@@ -1254,8 +1266,10 @@ function vHome() {
 }
 
 /* ---- Discover (DiscoverScreen.kt) ---- */
+const FAITH_ICON = { ethiopian_orthodox:"☦️", protestant:"✝️", catholic:"✝️", seventh_day_adventist:"✝️", jehovahs_witness:"✝️", other_christian:"✝️", muslim:"☪️", traditional:"🌿" };
 function vDiscover() {
   const deck = DB.deck(), top = deck[0], next = deck[1];
+  if (DB === LIVE_DB && deck.length) setTimeout(() => loadDetails(deck.slice(0, 20).map(p => p.id)));
   if (!top) return `<div class="empty"><div class="ic">${svg(P.explore, 46)}</div><h3>${T("deck_empty_title")}</h3><p>${T("deck_empty_body")}</p>
     <button class="btn" style="width:240px" data-act="openFilters">${T("adjust_filters")}</button>
     ${DB.lastSwiped() ? `<div style="margin-top:14px"><button class="link" data-act="rewind">${svg(P.replay, 18)} ${T("rewind")}</button></div>` : ""}</div>`;
@@ -1271,8 +1285,16 @@ function vDiscover() {
 }
 function swipeCard(p, isTop) {
   const ph = isTop ? Math.min(S.deckPhoto, p.photos - 1) : 0;
-  const line = ph === 0 ? `<div class="pl">${svg(P.work, 16)}${esc(p.job)}</div><div class="pl">${svg(P.place, 16)}${esc(kmText(p))}</div>`
-    : ph === 1 ? `<div class="bio">${esc(p.bio)}</div>` : `<div class="tags">${p.interests.map(n => `<span>${esc(interestLabel(n))}</span>`).join("")}</div>`;
+  // Every photo: place (with flag) + chips (faith, height, interests — shared ones first and highlighted). 1st photo adds the job, 2nd the bio.
+  const place = [kmText(p), (p.country ? flag(p.country) + " " : "") + placeOf(p)].filter(x => x && x.trim()).join(" · ");
+  const mine = new Set((DB.me() || {}).interests || []), ints = [...(p.interests || [])].sort((a, b) => mine.has(b) - mine.has(a));
+  const rel = p.religion && FAITH_ICON[p.religion] ? RELIGIONS.find(r => r[0] === p.religion) : null;
+  const chips = [rel ? `<span class="dchip faith">${FAITH_ICON[p.religion]} ${T(rel[1])}</span>` : "", p.height ? `<span class="dchip">📏 ${esc(p.height)} cm</span>` : "",
+    ...ints.slice(0, 4).map(n => `<span class="dchip ${mine.has(n) ? "same" : ""}">${mine.has(n) ? "✨ " : ""}${esc(interestLabel(n))}</span>`),
+    ints.length > 4 ? `<span class="dchip more">+${ints.length - 4}</span>` : ""].filter(Boolean);
+  const line = (ph === 0 && p.job ? `<div class="pl">${svg(P.work, 16)}${esc(p.job)}</div>` : "") + (place ? `<div class="pl">${svg(P.place, 16)}${esc(place)}</div>` : "")
+    + (ph === 1 && p.bio ? `<div class="bio" dir="auto">${esc(p.bio)}</div>` : "")
+    + (chips.length ? `<div class="dchips">${chips.map((c, k) => c.replace('class="dchip', `style="animation-delay:${60 + k * 55}ms" class="dchip`)).join("")}</div>` : "");
   return `<div class="scard ${isTop ? "top" : "back"}" ${isTop ? `id="topCard" data-id="${p.id}"` : `id="backCard"`}>${pic(p, ph)}
     <div class="bars">${Array.from({ length:p.photos }, (_, i) => `<span class="${i === ph ? "on" : ""}"></span>`).join("")}</div>
     <span class="stamp like">${T("stamp_like")}</span><span class="stamp pass">${T("stamp_pass")}</span>
@@ -1284,7 +1306,7 @@ function personDetails(p) {
   const place = placeOf(p);
   return `<h3>${esc(p.name)} <span>${esc(p.age)}</span>${p.verified ? `<span style="color:#38BDF8;display:flex" title="${T("verified")}">${svg(P.verified, 22)}</span>` : ""}</h3>
     <div class="facts">${p.job ? `<div>${svg(P.work, 18)}${esc(p.job)}</div>` : ""}${p.school ? `<div>${svg(P.school, 18)}${esc(p.school)}</div>` : ""}
-      <div>${svg(P.place, 18)}${esc(kmText(p))}${place ? " · " + (p.country ? flag(p.country) + " " : "") + esc(place) : ""}</div>${p.height ? `<div>${svg(P.height, 18)}${T("height_cm", p.height)}</div>` : ""}</div>
+      <div>${svg(P.place, 18)}${esc(kmText(p))}${place ? " · " + (p.country ? flag(p.country) + " " : "") + esc(place) : ""}</div>${p.height ? `<div>${svg(P.height, 18)}${T("height_cm", p.height)}</div>` : ""}${p.religion && FAITH_ICON[p.religion] ? `<div><span style="width:18px;text-align:center">${FAITH_ICON[p.religion]}</span>${T(RELIGIONS.find(r => r[0] === p.religion)[1])}</div>` : ""}</div>
     <div class="block"><div class="label">${T("about_name", esc(p.name))}</div><p dir="auto">${esc(p.bio)}</p></div>
     <div class="block"><div class="label">${T("interests")}</div><div class="chips">${p.interests.map(n => `<span class="chip static" style="background:var(--surface)">${esc(interestLabel(n))}</span>`).join("")}</div></div>
     ${p.prompts.map(([q, a]) => `<div class="block surface"><div class="label" dir="auto">${esc(q)}</div><p dir="auto">${esc(a)}</p></div>`).join("")}`;
@@ -1673,6 +1695,7 @@ function dialog(icon, ttl, body, actions) {
 document.addEventListener("change", e => { if (e.target && e.target.id === "eHeight" && S.edit) S.edit.height = e.target.value ? +e.target.value : null; });
 function openPerson(id) {
   // Live: ask the server once for this person's height (tebesa-social), then show it on the card.
+  if (DB === LIVE_DB) loadDetails([id]);
   if (DB === LIVE_DB && L.people[id] && !(id in (L.heights ??= {}))) {
     L.heights[id] = 0;
     socialApi({ action: "heights", ids: [id] }).then(out => { const h = (out.heights || {})[id]; if (h) { L.heights[id] = h; if (L.people[id]) L.people[id].height = h; render(); } }, () => {});
@@ -2015,6 +2038,26 @@ function toPerson(pr, likesYou = false) {
   p.photos = Math.max(1, p.urls.length);
   L.people[pr.id] = p;
   return p;
+}
+
+/* Religion, place and height for cards (tebesa-social "details"; the deck itself doesn't send religion). */
+function loadDetails(ids) {
+  const want = ids.filter(id => L.people[id] && !(id in (L.details ??= {})));
+  if (!want.length) return;
+  want.forEach(id => { L.details[id] = null; });
+  socialApi({ action: "details", ids: want }).then(out => {
+    let show = false;
+    for (const [id, d] of Object.entries(out.details || {})) {
+      L.details[id] = d; const p = L.people[id]; if (!p) continue;
+      p.religion = codeOf(RELIGION_DB, d.religion) || null;
+      p.region = codeOf(REGION_DB, d.city) || null;
+      p.country = p.region ? "ET" : (d.city ? (COUNTRIES.split(" ").find(c => enCountry(c) === d.city) || null) : null);
+      if (p.region || p.country) { if (p.place === d.city) p.place = ""; if (p.job === d.city) p.job = ""; }
+      if (d.height) p.height = d.height;
+      show = true;
+    }
+    if (show && (S.view === "discover" || S.modal)) render();
+  }, () => { want.forEach(id => { delete L.details[id]; }); });
 }
 
 /* ---- profile ---- */

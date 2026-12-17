@@ -125,5 +125,8 @@ ok((await call(11, { action: "profile_set", height: 172 }))[1].height === 172 &&
 ok((await call(11, { action: "profile_set", height: 300 }))[0] === 400, "silly height refused");
 ok((await call(11, { action: "privacy_get" }))[1].height === 172, "height read back");
 ok(JSON.stringify((await call(22, { action: "heights", ids: [U(1), U(3)] }))[1].heights) === JSON.stringify({ [U(1)]: 172 }), "heights for cards");
+T.users[0].religion = "Muslim"; T.users[0].city = "Addis Ababa"; T.users[4].religion = "Protestant";
+{ const d = (await call(22, { action: "details", ids: [U(1), U(5), "bad"] }))[1].details;
+  ok(d[U(1)].religion === "Muslim" && d[U(1)].city === "Addis Ababa" && d[U(1)].height === 172 && !d[U(5)], "details for cards (banned left out)"); }
 ok((await call(11, { action: "profile_set", height: null }))[1].height === null && T.users[0].height_cm === null, "height cleared");
 console.log(fails ? `${fails} FAILED` : "ALL OK"); if (fails) Deno.exit(1);

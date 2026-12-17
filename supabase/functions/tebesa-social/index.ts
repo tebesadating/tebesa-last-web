@@ -18,6 +18,7 @@
 //   cron_expiry { nonce }               -> daily job (pg_cron "tebesa-gold-expiry", 06:00 UTC): tells members their Plus ends
 //                                           in 3 days, and that it has ended. Signed in by a one-time code the job writes
 //                                           to public.cron_nonces just before calling (no shared secret needed).
+//   details {ids ≤100}                  -> { details: { id: {height, religion, city} } }  for Discover cards (skips restricted users)
 //   supers                              -> { ids, profiles, left, limit }  who super liked me (and I haven't answered yet),
 //                                           with small profile cards (first name, age, photos) — shown to free members too
 //
@@ -184,6 +185,17 @@ export async function handle(req: Request, e: Env): Promise<Response> {
       const heights: Record<string, number> = {};
       for (const u of us ?? []) if (u.height_cm && !RESTRICTED.includes(u.status ?? "")) heights[u.id] = u.height_cm;
       return json({ heights });
+    }
+
+    // Card details the main deck doesn't send (religion, place, height), for the Discover card. Not for restricted users.
+    if (action === "details") {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).filter((x: unknown) => typeof x === "string" && UUID.test(x)).slice(0, 100);
+      if (!ids.length) return json({ details: {} });
+      const { data: us } = await e.db.from("users").select("id,height_cm,religion,city,status").in("id", ids);
+      const details: Record<string, { height: number | null; religion: string; city: string }> = {};
+      for (const u of us ?? []) if (!RESTRICTED.includes(u.status ?? ""))
+        details[u.id] = { height: u.height_cm ?? null, religion: u.religion ?? "", city: u.city ?? "" };
+      return json({ details });
     }
 
     if (action === "privacy_set") {
