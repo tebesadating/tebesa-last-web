@@ -32,7 +32,8 @@ function from(t: string) {
     select() { return q; }, insert(p: any) { op = "insert"; payload = p; return q; }, update(p: any) { op = "update"; payload = p; return q; },
     upsert(p: any, o?: any) { op = "upsert"; payload = p; oc = o?.onConflict; return q; }, delete() { op = "delete"; return q; },
     eq(k: string, v: any) { f.push((r) => r[k] === v); return q; }, in(k: string, v: any[]) { f.push((r) => v.includes(r[k])); return q; },
-    gte(k: string, v: any) { f.push((r) => r[k] >= v); return q; },
+    gte(k: string, v: any) { f.push((r) => r[k] >= v); return q; }, lt(k: string, v: any) { f.push((r) => r[k] < v); return q; },
+    lte(k: string, v: any) { f.push((r) => r[k] <= v); return q; }, gt(k: string, v: any) { f.push((r) => r[k] > v); return q; },
     or(expr: string) { // only the two shapes used: blocks pair check and "blocker.eq.X,blocked.eq.X"
       const pairs = [...expr.matchAll(/and\(blocker\.eq\.([\w-]+),blocked\.eq\.([\w-]+)\)/g)];
       if (pairs.length) f.push((r) => pairs.some((p) => r.blocker === p[1] && r.blocked === p[2]));
@@ -101,4 +102,22 @@ ok(T.unmatches.length === 1 && T.unmatches[0].by_user === U(1), "unmatch recorde
 ok(T.chat_clears.length === 2 && T.chat_clears.every((c) => c.cleared_at === iso(NOW)), "chat hidden for both");
 ok(T.super_likes.length === 0, "super likes between them removed");
 ok(dayStart(Date.UTC(2026, 11, 16, 22)) === "2026-12-16T21:00:00.000Z", "day starts at midnight Addis time");
+// ---- daily Plus reminders (cron_expiry) ----
+const DAY = 86400000;
+T.cron_nonces = [{ nonce: "a".repeat(48), created_at: iso(NOW - 60_000) }, { nonce: "b".repeat(48), created_at: iso(NOW - 3600_000) }];
+T.notifications = [];
+T.subscriptions = [
+  { user_id: U(1), expires_at: iso(NOW + 2 * DAY), reminded: false, expired_notified: false },   // ends in 2 days -> reminder
+  { user_id: U(2), expires_at: iso(NOW - DAY), reminded: true, expired_notified: false },          // ended yesterday -> told
+  { user_id: U(3), expires_at: iso(NOW - 20 * DAY), reminded: true, expired_notified: false },     // ended long ago -> only marked
+  { user_id: U(4), expires_at: iso(NOW + 20 * DAY), reminded: false, expired_notified: false },    // not yet
+];
+sent.length = 0;
+ok((await call(null, { action: "cron_expiry", nonce: "c".repeat(48) }))[0] === 401, "cron: unknown code refused");
+ok((await call(null, { action: "cron_expiry", nonce: "b".repeat(48) }))[0] === 401, "cron: old code refused");
+let [cs, co] = await call(null, { action: "cron_expiry", nonce: "a".repeat(48) });
+ok(cs === 200 && co.reminded === 1 && co.ended === 1 && co.marked === 1, "cron: reminder + ended + marked", co);
+ok(T.notifications.length === 2 && sent.length === 2 && sent.some((m) => m.chat_id === 11 && /ends on/.test(m.text)) && sent.some((m) => m.chat_id === 22 && /has ended/.test(m.text)), "cron: messages to the right people", sent);
+ok(T.subscriptions.every((x) => x.user_id === U(4) ? !x.reminded : true) && T.subscriptions.filter((x) => x.expired_notified).length === 2, "cron: flags saved");
+ok((await call(null, { action: "cron_expiry", nonce: "a".repeat(48) }))[0] === 401, "cron: code works only once");
 console.log(fails ? `${fails} FAILED` : "ALL OK"); if (fails) Deno.exit(1);

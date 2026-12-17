@@ -13,6 +13,9 @@
 //                                           (table super_likes) and tells them on Telegram. Uses rapid-processor "swipe"
 //                                           so every like rule still applies (eligible profile, blocks, free daily swipes).
 //                                           Allowance per Addis Ababa day: 1 free, 5 with Plus.
+//   cron_expiry { nonce }               -> daily job (pg_cron "tebesa-gold-expiry", 06:00 UTC): tells members their Plus ends
+//                                           in 3 days, and that it has ended. Signed in by a one-time code the job writes
+//                                           to public.cron_nonces just before calling (no shared secret needed).
 //   supers                              -> { ids, profiles, left, limit }  who super liked me (and I haven't answered yet),
 //                                           with small profile cards (first name, age, photos) — shown to free members too
 //
@@ -109,6 +112,30 @@ async function tgSend(e: Env, chatId: number, text: string) {
   } catch { /* best effort */ }
 }
 
+/** Daily Plus reminders (same rules and flags as rapid-processor's old cron_expiry, with the name "Tebesa Plus"). */
+export async function plusExpiry(e: Env, now: number) {
+  const DAY = 86400000, iso = (t: number) => new Date(t).toISOString();
+  const tell = async (userId: string, text: string) => {
+    await e.db.from("notifications").insert({ user_id: userId, type: "gold", body: text, read: false });
+    const { data: u } = await e.db.from("users").select("telegram_id").eq("id", userId).maybeSingle();
+    await tgSend(e, Number(u?.telegram_id), text);
+  };
+  const { data: ending } = await e.db.from("subscriptions").select("user_id,expires_at").eq("reminded", false)
+    .gt("expires_at", iso(now)).lte("expires_at", iso(now + 3 * DAY));
+  for (const s of ending ?? []) {
+    await tell(s.user_id, `⏳ Your Tebesa Plus ends on ${String(s.expires_at).slice(0, 10)}. Renew any time to keep your extras.`);
+    await e.db.from("subscriptions").update({ reminded: true }).eq("user_id", s.user_id);
+  }
+  const { data: ended } = await e.db.from("subscriptions").select("user_id,expires_at").eq("expired_notified", false).lte("expires_at", iso(now));
+  let told = 0;
+  for (const s of ended ?? []) {
+    // Only tell people whose Plus ended in the last 3 days; older ones are just marked (no late messages).
+    if (new Date(s.expires_at).getTime() > now - 3 * DAY) { await tell(s.user_id, "Your Tebesa Plus has ended. You're back on the free plan, and your matches and chats stay. Renew any time."); told++; }
+    await e.db.from("subscriptions").update({ expired_notified: true }).eq("user_id", s.user_id);
+  }
+  return { reminded: ending?.length ?? 0, ended: told, marked: (ended?.length ?? 0) - told };
+}
+
 export async function handle(req: Request, e: Env): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "post_only" }, 405);
@@ -118,6 +145,16 @@ export async function handle(req: Request, e: Env): Promise<Response> {
     if (raw.length > 50_000) return json({ error: "payload_too_large" }, 413);
     let body: any; try { body = JSON.parse(raw); } catch { return json({ error: "bad_json" }, 400); }
     if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
+    if (body.action === "cron_expiry") {
+      const nonce = String(body.nonce ?? "");
+      if (!/^[a-f0-9]{48}$/.test(nonce)) return json({ error: "unauthorized" }, 401);
+      const { data: used } = await e.db.from("cron_nonces").delete().eq("nonce", nonce).gte("created_at", new Date(now - 10 * 60_000).toISOString()).select("nonce");
+      if (!used?.length) return json({ error: "unauthorized" }, 401);
+      await e.db.from("cron_nonces").delete().lt("created_at", new Date(now - 86400000).toISOString());
+      const out = await plusExpiry(e, now);
+      console.log("cron_expiry", JSON.stringify(out));
+      return json({ ok: true, ...out });
+    }
     let tid = 0;
     if (typeof body.session === "string" && body.session) tid = await sessionUser(e.db, body.session);
     else if (typeof body.initData === "string") tid = await miniAppUser(body.initData, e.botToken);
