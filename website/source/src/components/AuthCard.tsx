@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { appLink, hasSession, MIN_PASSWORD, passwordLogin, sendCode, verifyCode } from "../auth";
+import { appLink, hasSession, MIN_PASSWORD, passwordLogin, pwnedCount, sendCode, verifyCode } from "../auth";
 import { locale } from "../i18n";
 import { APK, BOT } from "../data";
 import { TelegramLogo } from "./ui";
@@ -26,6 +26,7 @@ export default function AuthCard({ initial = "join", heading: H = "h2" }: { init
   useEffect(() => setMode(initial), [initial]);
   useEffect(() => setSignedIn(hasSession()), []);
   const join = mode === "join";
+  const LEAKED = "This password has appeared in a data leak, so it isn't safe. Choose a different one.";
   const APP = appLink(locale().code), APP_TELEGRAM = appLink(locale().code, true);
   const open = () => { window.location.href = APP; };
 
@@ -43,6 +44,9 @@ export default function AuthCard({ initial = "join", heading: H = "h2" }: { init
       const l = await passwordLogin(email.trim().toLowerCase(), password);
       if (l.ok) { open(); return; }
       setBusy(false); setErr({ form: l.error }); return;
+    }
+    if ((await pwnedCount(password)) > 0) {   // new password found in known data leaks
+      setBusy(false); setErr({ password: LEAKED }); document.getElementById(id + "password")?.focus(); return;
     }
     const r = await sendCode(email.trim().toLowerCase());
     setBusy(false);

@@ -662,5 +662,6 @@
   "Plus when you want it": "Plus عندما تريده",
   "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you.": "ادفع ليوم أو أسبوع أو شهر. لا يتجدد تلقائيًا، فلا يُخصم شيء دون علمك.",
   "Pay in Birr or by card": "ادفع بالبر أو بالبطاقة",
-  "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "استخدم telebirr في إثيوبيا، أو نجوم تيليجرام في البوت، أو بطاقة بالدولار الأمريكي من الخارج."
+  "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "استخدم telebirr في إثيوبيا، أو نجوم تيليجرام في البوت، أو بطاقة بالدولار الأمريكي من الخارج.",
+  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "ظهرت كلمة المرور هذه في تسريب بيانات، لذا فهي غير آمنة. اختر كلمة أخرى."
 }

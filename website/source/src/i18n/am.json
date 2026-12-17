@@ -662,5 +662,6 @@
   "Plus when you want it": "Plus ሲፈልጉ",
   "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you.": "ለአንድ ቀን፣ ለሳምንት ወይም ለወር ይክፈሉ። በራሱ አይታደስም፤ ስለዚህ ያለእርስዎ ፈቃድ ምንም አይቆረጥም።",
   "Pay in Birr or by card": "በብር ወይም በካርድ ይክፈሉ",
-  "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "በኢትዮጵያ ቴሌብርን፣ በቦቱ ውስጥ Telegram Starsን፣ ከውጭ ሀገር ደግሞ በአሜሪካ ዶላር ካርድ ይጠቀሙ።"
+  "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "በኢትዮጵያ ቴሌብርን፣ በቦቱ ውስጥ Telegram Starsን፣ ከውጭ ሀገር ደግሞ በአሜሪካ ዶላር ካርድ ይጠቀሙ።",
+  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "ይህ የይለፍ ቃል በመረጃ ፍሰት ውስጥ ታይቷል፤ ስለዚህ ደህንነቱ የተጠበቀ አይደለም። ሌላ ይምረጡ።"
 }

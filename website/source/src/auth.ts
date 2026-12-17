@@ -48,6 +48,19 @@ export async function sendCode(email: string): Promise<Result> {
 
 export const MIN_PASSWORD = 8;
 
+/** How often a password appears in known data leaks (HaveIBeenPwned, k-anonymity: only the first 5 characters of its
+ *  SHA-1 leave the browser). 0 if not found or if the check can't be done, so a network problem never blocks joining. */
+export async function pwnedCount(pw: string): Promise<number> {
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(pw)))].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch("https://api.pwnedpasswords.com/range/" + h.slice(0, 5), { headers: { "Add-Padding": "true" }, signal: ctl.signal });
+    clearTimeout(tm); if (!r.ok) return 0;
+    const line = (await r.text()).split("\n").find((l) => l.startsWith(h.slice(5) + ":"));
+    return line ? parseInt(line.split(":")[1], 10) || 0 : 0;
+  } catch { return 0; }
+}
+
 /** Turns a Supabase login (access token) into a Tebesa session kept in this browser. */
 async function openSession(token: string): Promise<Result> {
     const g = await post(GATEWAY, { action: "email_login", access_token: token, device: "web" });
