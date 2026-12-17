@@ -124,6 +124,32 @@
   @media (max-width:560px) { .side { width:56px; padding:14px 6px; } .content { padding:16px 12px 32px; }
     .grid[style*="minmax"] { grid-template-columns:1fr !important; } .kpis { grid-template-columns:1fr 1fr; }
     .card { min-width:0; } table { display:block; overflow-x:auto; } }
+  /* ---- Phones and the Telegram app: bottom tab bar, one screen at a time, back arrow ---- */
+  .mback { display:none; } .nav a .sl { display:none; } .top .msearch, .top .mout { display:none; }
+  @media (max-width:700px) {
+    .app { flex-direction:column; height:100dvh; }
+    .side { order:2; width:100% !important; flex-direction:row; padding:4px 4px calc(4px + env(safe-area-inset-bottom)) !important; border-inline-end:0; border-top:1px solid var(--line); }
+    .side .brand, .side .me, .nav .sec { display:none !important; }
+    .nav { display:flex; width:100%; overflow-x:auto; scrollbar-width:none; } .nav::-webkit-scrollbar { display:none; }
+    .nav a { flex:1 0 50px; flex-direction:column; gap:2px; padding:6px 2px; margin:0; font-size:10px; position:relative; border-radius:10px; }
+    .nav a .lbl { display:none !important; } .nav a .sl { display:block; white-space:nowrap; }
+    .nav a .ct { display:grid !important; position:absolute; top:2px; inset-inline-start:calc(50% + 4px); min-width:18px; height:18px; font-size:10px; padding:0 5px; }
+    .main { order:1; min-height:0; }
+    .top { height:56px; padding:0 8px 0 12px; gap:6px; }
+    .top h1 { display:block !important; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+    .top .search { display:none; } .top.searching .search { display:flex; flex:1; width:auto; } .top.searching h1 { display:none !important; }
+    .top .msearch, .top .mout { display:grid; }
+    .content { padding:14px 12px 24px; }
+    .kpis { grid-template-columns:1fr 1fr; gap:10px; } .kpi .v { font-size:22px; } .card { padding:14px; border-radius:16px; }
+    .grid[style*="grid-template-columns"], .grid[style*="minmax"] { grid-template-columns:1fr !important; }
+    .split { grid-template-columns:1fr !important; }
+    .split.m-list > :nth-child(2) { display:none; } .split.m-detail > :first-child { display:none; }
+    .split.m-detail .mback { display:flex; }
+    .mback { align-items:center; gap:6px; border:0; background:none; color:var(--primary); font-weight:700; padding:4px 2px 12px; cursor:pointer; font-size:15px; }
+    table { display:block; overflow-x:auto; } .tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .tab { white-space:nowrap; }
+    .drawer { width:100vw; } .drawer .db { padding:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+    .btn { height:42px; }
+  }
 </style>
 </head>
 <body>
@@ -138,6 +164,7 @@ const DAY = 864e5, NOW = Date.now();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor"><path d="${d}"/></svg>`;
 const I = {
+  back:"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
   dash:"M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
   pay:"M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z",
   flag:"M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z",
@@ -289,20 +316,62 @@ function render() {
       <div class="brand"><span class="mk"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='440' viewBox='10 -70 440 440'%3E%3Cdefs%3E%3ClinearGradient id='tbs-pinkOrange' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234536CF'/%3E%3Cstop offset='48%25' stop-color='%235B4CF0'/%3E%3Cstop offset='100%25' stop-color='%237B6FF6'/%3E%3C/linearGradient%3E%3ClinearGradient id='tbs-orangeGold' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230E9F92'/%3E%3Cstop offset='55%25' stop-color='%2314B8A6'/%3E%3Cstop offset='100%25' stop-color='%233CD3C0'/%3E%3C/linearGradient%3E%3Cfilter id='tbs-softShadow' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='7' stdDeviation='6' flood-opacity='.16'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='12' y='-68' width='436' height='436' rx='104' fill='%23fff' stroke='%23E6E1F7' stroke-width='4'/%3E%3Cg filter='url(%23tbs-softShadow)'%3E%3Ccircle cx='142' cy='63' r='28' fill='url(%23tbs-pinkOrange)'/%3E%3Cpath d='M65 246 C65 175 91 126 142 126 C188 126 220 157 230 194 C211 169 191 158 168 158 C144 158 126 172 119 195 L119 246 C119 258 111 266 98 266 C78 266 65 258 65 246Z' fill='url(%23tbs-pinkOrange)'/%3E%3Cpath d='M168 158 C201 158 220 180 220 205 C220 231 203 249 182 260 C171 266 160 259 160 248 C160 239 166 231 175 225 C185 218 190 211 190 202 C190 191 181 184 168 184 C151 184 140 193 134 205 C126 219 116 220 108 211 C101 203 104 190 113 180 C126 165 144 158 168 158Z' fill='url(%23tbs-pinkOrange)'/%3E%3C/g%3E%3Cg filter='url(%23tbs-softShadow)'%3E%3Ccircle cx='302' cy='63' r='28' fill='url(%23tbs-orangeGold)'/%3E%3Cpath d='M230 194 C240 157 272 126 318 126 C369 126 395 175 395 246 C395 258 382 266 362 266 C349 266 341 258 341 246 L341 195 C334 172 316 158 292 158 C269 158 249 169 230 194Z' fill='url(%23tbs-orangeGold)'/%3E%3Cpath d='M292 158 C316 158 334 165 347 180 C356 190 359 203 352 211 C344 220 334 219 326 205 C320 193 309 184 292 184 C279 184 270 191 270 202 C270 211 275 218 285 225 C294 231 300 239 300 248 C300 259 289 266 278 260 C257 249 240 231 240 205 C240 180 259 158 292 158Z' fill='url(%23tbs-orangeGold)'/%3E%3C/g%3E%3Cpath d='M230 158 C247 139 274 139 292 158 C310 139 337 139 354 158 C376 183 359 213 334 233 L292 268 L250 233 C225 213 208 183 230 158Z' fill='white'/%3E%3C/svg%3E" width="40" height="40" alt=""></span>
         <div><b>Tebesa</b><small>Admin</small></div></div>
       <nav class="nav">${NAV.map(([id, label, ic, cnt], i) => (i === 1 ? `<div class="sec">Queues</div>` : i === 4 ? `<div class="sec">Manage</div>` : "") +
-        `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span>${cnt && pend[cnt]() ? `<span class="ct">${pend[cnt]()}</span>` : ""}</a>`).join("")}</nav>
+        `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span><span class="sl">${({ overview:"Home", verif:"Verify", settings:"Settings", audit:"Audit" })[id] || label}</span>${cnt && pend[cnt]() ? `<span class="ct">${pend[cnt]()}</span>` : ""}</a>`).join("")}</nav>
       <div class="me"><span class="av">Y</span><div style="flex:1"><b>You</b><span>${LIVE_MODE ? "Admin" : "Owner · demo"}</span></div><button class="icb" id="logout" title="Sign out">${svg(I.out)}</button></div></aside>
     <section class="main"><div class="top"><h1>${NAV.find(n => n[0] === view)[1]}</h1>
       <label class="search">${svg(I.search, 18)}<input id="q" placeholder="Search users by name, email or Telegram" value="${esc(q)}"></label>
-      <button class="icb" id="theme" title="Dark mode">${svg(I.moon)}</button></div>
+      <button class="icb msearch" id="msearch" title="Search users">${svg(I.search, 20)}</button>
+      <button class="icb" id="theme" title="Dark mode">${svg(I.moon)}</button>
+      <button class="icb mout" id="mlogout" title="Sign out">${svg(I.out)}</button></div>
       <div class="content" id="content">${({ overview, payments:payView, reports:repView, verif:verView, users:userView, settings:setView, audit:auditView })[view]()}</div></section></div>`;
   root.querySelectorAll("[data-v]").forEach(a => a.addEventListener("click", () => { view = a.dataset.v; render(); }));
   root.querySelector("#theme").addEventListener("click", () => { dark = !dark; render(); });
-  root.querySelector("#logout").addEventListener("click", () => { authed = false; render(); });
+  root.querySelector("#logout").addEventListener("click", () => signOut());
+  root.querySelector("#mlogout").addEventListener("click", () => signOut());
+  root.querySelector("#msearch").addEventListener("click", () => { root.querySelector(".top").classList.add("searching"); root.querySelector("#q").focus(); });
   const qi = root.querySelector("#q"); qi.addEventListener("keydown", e => { if (e.key === "Enter") { q = qi.value.trim(); view = "users"; filt.users = "all"; render(); } });
   ({ overview:wireOverview, payments:wirePay, reports:wireRep, verif:wireVer, users:wireUsers, settings:wireSet, audit:() => {} })[view]();
   root.querySelectorAll("[data-user]").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); openUser(el.dataset.user); }));
+  phoneSplit(root);
   paint();
 }
+
+/* ---- Phones: list first, then the chosen item full screen with a back arrow ---- */
+const isPhone = () => window.matchMedia("(max-width:700px)").matches;
+let mDetail = false;
+function phoneSplit(root) {
+  const sp = root.querySelector(".split"); if (!sp) return;
+  sp.classList.toggle("m-detail", mDetail); sp.classList.toggle("m-list", !mDetail);
+  const det = sp.children[1];
+  if (det && !det.querySelector(".mback")) det.insertAdjacentHTML("afterbegin", `<button class="mback" data-back="1">${svg(I.back, 18)}Back to the list</button>`);
+}
+
+/* ---- Back: Telegram's back button, the phone's back gesture and the browser's back all go one step up:
+   open window → user details → the chosen item → Overview → (in Telegram) back to the Tebesa app ---- */
+const canBack = () => !!document.querySelector(".modal") || !!document.querySelector(".drawer") || mDetail || view !== "overview";
+function stepBack() {
+  const m = document.querySelector(".modal"); if (m) { (m.parentElement && m.parentElement !== document.body ? m.parentElement : m).remove(); return; }
+  const d = document.querySelector(".drawer"); if (d) { (document.getElementById("dclose") || document.getElementById("dscrim"))?.click(); if (document.querySelector(".drawer")) d.parentElement?.remove(); return; }
+  if (mDetail) { mDetail = false; render(); return; }
+  if (view !== "overview") { view = "overview"; render(); return; }
+}
+/** Sign out: ends the admin sign-in on this device (the next visit asks again). */
+function signOut() { if (LIVE_MODE) liveOut("You are signed out."); else { authed = false; render(); } }
+function pushStep() { try { history.pushState({ admin: Date.now() }, ""); } catch (e) {} syncTgBack(); }
+window.addEventListener("popstate", () => { if (canBack()) stepBack(); syncTgBack(); });
+document.addEventListener("click", e => {
+  if (!authed) return;
+  if (e.target.closest("[data-back]")) { history.back(); return; }
+  const nav = e.target.closest("[data-v]");
+  if (nav) { if (nav.dataset.v !== view) { mDetail = false; pushStep(); } return; }
+  if (e.target.closest("[data-f]")) { mDetail = false; return; }
+  if (isPhone() && e.target.closest(".split [data-p], .split [data-r], .split [data-ver]") && !mDetail) { mDetail = true; pushStep(); }
+}, true);
+// A user window or a confirm box opening is one more step back.
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes)
+  if (n.nodeType === 1 && (n.matches?.(".modal") || n.querySelector?.(".drawer, .modal"))) { pushStep(); return; } })
+  .observe(document.body, { childList: true, subtree: true });
+function syncTgBack() { try { if (TGW) TGW.BackButton.show(); } catch (e) {} }
 function loginView() {
   return `<div class="login"><div class="box"><div class="brand" style="padding:0 0 18px"><span class="mk"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='440' viewBox='10 -70 440 440'%3E%3Cdefs%3E%3ClinearGradient id='tbs-pinkOrange' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234536CF'/%3E%3Cstop offset='48%25' stop-color='%235B4CF0'/%3E%3Cstop offset='100%25' stop-color='%237B6FF6'/%3E%3C/linearGradient%3E%3ClinearGradient id='tbs-orangeGold' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230E9F92'/%3E%3Cstop offset='55%25' stop-color='%2314B8A6'/%3E%3Cstop offset='100%25' stop-color='%233CD3C0'/%3E%3C/linearGradient%3E%3Cfilter id='tbs-softShadow' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='7' stdDeviation='6' flood-opacity='.16'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='12' y='-68' width='436' height='436' rx='104' fill='%23fff' stroke='%23E6E1F7' stroke-width='4'/%3E%3Cg filter='url(%23tbs-softShadow)'%3E%3Ccircle cx='142' cy='63' r='28' fill='url(%23tbs-pinkOrange)'/%3E%3Cpath d='M65 246 C65 175 91 126 142 126 C188 126 220 157 230 194 C211 169 191 158 168 158 C144 158 126 172 119 195 L119 246 C119 258 111 266 98 266 C78 266 65 258 65 246Z' fill='url(%23tbs-pinkOrange)'/%3E%3Cpath d='M168 158 C201 158 220 180 220 205 C220 231 203 249 182 260 C171 266 160 259 160 248 C160 239 166 231 175 225 C185 218 190 211 190 202 C190 191 181 184 168 184 C151 184 140 193 134 205 C126 219 116 220 108 211 C101 203 104 190 113 180 C126 165 144 158 168 158Z' fill='url(%23tbs-pinkOrange)'/%3E%3C/g%3E%3Cg filter='url(%23tbs-softShadow)'%3E%3Ccircle cx='302' cy='63' r='28' fill='url(%23tbs-orangeGold)'/%3E%3Cpath d='M230 194 C240 157 272 126 318 126 C369 126 395 175 395 246 C395 258 382 266 362 266 C349 266 341 258 341 246 L341 195 C334 172 316 158 292 158 C269 158 249 169 230 194Z' fill='url(%23tbs-orangeGold)'/%3E%3Cpath d='M292 158 C316 158 334 165 347 180 C356 190 359 203 352 211 C344 220 334 219 326 205 C320 193 309 184 292 184 C279 184 270 191 270 202 C270 211 275 218 285 225 C294 231 300 239 300 248 C300 259 289 266 278 260 C257 249 240 231 240 205 C240 180 259 158 292 158Z' fill='url(%23tbs-orangeGold)'/%3E%3C/g%3E%3Cpath d='M230 158 C247 139 274 139 292 158 C310 139 337 139 354 158 C376 183 359 213 334 233 L292 268 L250 233 C225 213 208 183 230 158Z' fill='white'/%3E%3C/svg%3E" width="40" height="40" alt=""></span><div><b>Tebesa</b><small>Admin</small></div></div>
     <h2 style="margin:0 0 4px">Sign in</h2><p class="muted" style="margin:0 0 8px">For the Tebesa team only.</p>
@@ -601,7 +670,12 @@ async function gw(body) {
   const r = await fetch(GATEWAY, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }, body: JSON.stringify(body) });
   return { status: r.status, j: await r.json().catch(() => ({})) };
 }
-const getSession = () => { try { const s = localStorage.getItem(SESSION_KEY) || ""; return /^[a-f0-9]{64}$/.test(s) ? s : ""; } catch (e) { return ""; } };
+// The admin sign-in is kept on this device for 30 days (renewed while you use it). If you are signed in to the Tebesa
+// web app in this browser, that sign-in is used too, so no second sign-in is needed.
+const SHARED_KEY = "tebesa-session";
+const getSession = () => { try {
+  const s = localStorage.getItem(SESSION_KEY) || (sessionStorage.getItem("tebesa-admin-noshared") ? "" : localStorage.getItem(SHARED_KEY)) || "";
+  return /^[a-f0-9]{64}$/.test(s) ? s : ""; } catch (e) { return ""; } };
 async function adminCall(api_action, rest = {}) {
   const r = TGW ? await tgCall(api_action, rest) : await gw({ action: "call", session: getSession(), fn: "rapid-processor", api_action, ...rest });
   if (r.status === 401) { liveOut("Please sign in again."); throw new Error("unauthorized"); }
@@ -610,8 +684,8 @@ async function adminCall(api_action, rest = {}) {
   return r.j;
 }
 function liveOut(msg) {
-  const s = getSession(); if (s) gw({ action: "session_end", session: s }).catch(() => {});
-  try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+  // Only the admin sign-in is ended here; a shared web-app sign-in is just not used again in this tab.
+  try { const own = localStorage.getItem(SESSION_KEY); if (own) gw({ action: "session_end", session: own }).catch(() => {}); localStorage.removeItem(SESSION_KEY); sessionStorage.setItem("tebesa-admin-noshared", "1"); } catch (e) {}
   authed = false; LV.msg = msg || ""; LV.code = ""; render();
 }
 async function liveLoadUsers() {
@@ -1024,7 +1098,11 @@ if (LIVE_MODE) {
   liveInstall();
   liveInstall2();
   if (TGW) {
-    try { TGW.ready(); TGW.expand(); TGW.BackButton.show(); TGW.BackButton.onClick(() => { location.href = BOT_APP; }); } catch (e) {}
+    try {
+      TGW.ready(); TGW.expand(); TGW.BackButton.show();
+      // One step back inside the admin panel; from Overview, back to the Tebesa app (keeping Telegram's sign-in).
+      TGW.BackButton.onClick(() => { if (canBack()) history.back(); else location.href = BOT_APP + "#tgWebAppData=" + encodeURIComponent(TGW.initData) + "&tgWebAppVersion=" + encodeURIComponent(TGW.version || "7.0") + "&tgWebAppPlatform=" + encodeURIComponent(TGW.platform || "unknown"); });
+    } catch (e) {}
     liveEnter();
   } else if (getSession()) liveEnter();
   else {
