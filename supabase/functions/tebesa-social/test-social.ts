@@ -120,4 +120,10 @@ ok(cs === 200 && co.reminded === 1 && co.ended === 1 && co.marked === 1, "cron: 
 ok(T.notifications.length === 2 && sent.length === 2 && sent.some((m) => m.chat_id === 11 && /ends on/.test(m.text)) && sent.some((m) => m.chat_id === 22 && /has ended/.test(m.text)), "cron: messages to the right people", sent);
 ok(T.subscriptions.every((x) => x.user_id === U(4) ? !x.reminded : true) && T.subscriptions.filter((x) => x.expired_notified).length === 2, "cron: flags saved");
 ok((await call(null, { action: "cron_expiry", nonce: "a".repeat(48) }))[0] === 401, "cron: code works only once");
+// ---- height ----
+ok((await call(11, { action: "profile_set", height: 172 }))[1].height === 172 && T.users[0].height_cm === 172, "height saved");
+ok((await call(11, { action: "profile_set", height: 300 }))[0] === 400, "silly height refused");
+ok((await call(11, { action: "privacy_get" }))[1].height === 172, "height read back");
+ok(JSON.stringify((await call(22, { action: "heights", ids: [U(1), U(3)] }))[1].heights) === JSON.stringify({ [U(1)]: 172 }), "heights for cards");
+ok((await call(11, { action: "profile_set", height: null }))[1].height === null && T.users[0].height_cm === null, "height cleared");
 console.log(fails ? `${fails} FAILED` : "ALL OK"); if (fails) Deno.exit(1);

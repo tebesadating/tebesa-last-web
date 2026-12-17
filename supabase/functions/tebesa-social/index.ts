@@ -2,7 +2,9 @@
 // New function (2026-12-16); rapid-processor is not changed. Auth: Telegram Mini App initData or a tebesa-gateway session.
 //
 // Actions (POST JSON { action, initData | session, ... }):
-//   privacy_get                         -> { read_receipts, show_online }
+//   privacy_get                         -> { read_receipts, show_online, height }   (my saved settings)
+//   profile_set { height }              -> { height }  height in cm (120-230), null clears it (users.height_cm)
+//   heights     { ids: [uuid] (<=100) } -> { heights: { [id]: cm } }  for profile cards (only people who set one)
 //   privacy_set { read_receipts?, show_online? } -> { read_receipts, show_online }   (saved on the server for all devices)
 //   presence    { ids: [uuid] (<=100) } -> { online: { [id]: true } }  only people who allow it, not in ghost mode,
 //                                           not blocked either way, seen in the last 5 minutes. Also marks me as seen.
@@ -159,12 +161,30 @@ export async function handle(req: Request, e: Env): Promise<Response> {
     if (typeof body.session === "string" && body.session) tid = await sessionUser(e.db, body.session);
     else if (typeof body.initData === "string") tid = await miniAppUser(body.initData, e.botToken);
     if (!tid) return json({ error: "unauthorized" }, 401);
-    const { data: me } = await e.db.from("users").select("id,name,status,read_receipts,show_online").eq("telegram_id", tid).maybeSingle();
+    const { data: me } = await e.db.from("users").select("id,name,status,read_receipts,show_online,height_cm").eq("telegram_id", tid).maybeSingle();
     if (!me) return json({ error: "no_profile" }, 403);
     if (RESTRICTED.includes(me.status ?? "")) return json({ error: "account_restricted" }, 403);
     const action = body.action;
 
-    if (action === "privacy_get") return json({ read_receipts: me.read_receipts !== false, show_online: me.show_online !== false });
+    if (action === "privacy_get") return json({ read_receipts: me.read_receipts !== false, show_online: me.show_online !== false, height: me.height_cm ?? null });
+
+    if (action === "profile_set") {
+      const v = body.height;
+      const n = v === null || v === "" || v === undefined ? null : Math.round(Number(v));
+      if (n !== null && !(Number.isFinite(n) && n >= 120 && n <= 230)) return json({ error: "bad_height" }, 400);
+      const { error } = await e.db.from("users").update({ height_cm: n }).eq("id", me.id);
+      if (error) return json({ error: "save_failed" }, 500);
+      return json({ height: n });
+    }
+
+    if (action === "heights") {
+      const ids = (Array.isArray(body.ids) ? body.ids : []).filter((x: unknown) => typeof x === "string" && UUID.test(x)).slice(0, 100);
+      if (!ids.length) return json({ heights: {} });
+      const { data: us } = await e.db.from("users").select("id,height_cm,status").in("id", ids);
+      const heights: Record<string, number> = {};
+      for (const u of us ?? []) if (u.height_cm && !RESTRICTED.includes(u.status ?? "")) heights[u.id] = u.height_cm;
+      return json({ heights });
+    }
 
     if (action === "privacy_set") {
       const patch: Record<string, boolean> = {};
@@ -233,7 +253,7 @@ export async function handle(req: Request, e: Env): Promise<Response> {
       const profiles: any[] = [];
       if (pending.length) {
         const [{ data: us }, { data: ph }, { data: bl }] = await Promise.all([
-          e.db.from("users").select("id,name,birthday,city,bio,interests,status").in("id", pending),
+          e.db.from("users").select("id,name,birthday,city,bio,interests,status,height_cm").in("id", pending),
           e.db.from("photos").select("user_id,url,position").in("user_id", pending).order("position"),
           e.db.from("blocks").select("blocker,blocked").or(`blocker.eq.${me.id},blocked.eq.${me.id}`),
         ]);
@@ -248,7 +268,7 @@ export async function handle(req: Request, e: Env): Promise<Response> {
           const age = u.birthday ? Math.floor((now - new Date(u.birthday).getTime()) / (365.25 * 86400000)) : null;
           const first = String(u.name ?? "Tebesa member").split(" ")[0];
           profiles.push({ id, name: age ? `${first}, ${age}` : first, image: pics[id]?.[0] ?? "", photos: pics[id] ?? [],
-            bio: u.bio ?? "", interests: u.interests ?? [], distance: u.city ?? "" });
+            bio: u.bio ?? "", interests: u.interests ?? [], distance: u.city ?? "", height: u.height_cm ?? null });
         }
       }
       return json({ ids: profiles.map((p) => p.id), profiles, ...(await superAllowance(e.db, me.id, now)) });
