@@ -456,7 +456,7 @@
   "Pay": "",
   "by card": "ብካርድ ክፈሉ",
   "Enter a valid email, like name@example.com.": "ቅኑዕ ኢመይል ኣእትዉ፣ ንኣብነት name@example.com።",
-  "Use at least 6 characters.": "ብውሑዱ 6 ፊደላት ተጠቐሙ።",
+  "Use at least 6 characters.": "እንተወሓደ 6 ፊደላት ተጠቐሙ።",
   "Enter your password.": "ቃል ምሕላፍኩም ኣእትዉ።",
   "Tick this box to join.": "ንምጽንባር ነዚ ሳንዱቕ ምልክት ግበሩ።",
   "Not open just yet": "ገና ኣይተኸፍተን",
@@ -571,10 +571,8 @@
   "Prefer an app or a computer?": "መተግበሪ ወይ ኮምፒዩተር ትመርጹ ዲኹም?",
   "Read about Habesha dating on Tebesa": "ብዛዕባ ሌላ ሓበሻ ኣብ Tebesa ኣንብቡ",
   "Start dating on Telegram": "ኣብ ቴሌግራም ሌላ ጀምሩ",
-  "Use at least 8 characters.": "እንተወሓደ 8 ፊደላት ተጠቐሙ።",
   "Create a password": "ቃል ምሕላፍ ፍጠሩ",
   "New password": "ሓድሽ ቃል ምሕላፍ",
-  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "እንተወሓደ 8 ፊደላት። እቲ ኢመይል ናትኩም ምዃኑ ንምርግጋጽ ባለ 6 ቁጽሪ ኮድ ክንሰደልኩም ኢና።",
   "Back to log in": "ናብ ምእታው ተመለስ",
   "Forgot password?": "ቃል ምሕላፍ ረሲዕኩም?",
   "Send code": "ኮድ ስደድ",
@@ -663,5 +661,6 @@
   "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you.": "ንሓደ መዓልቲ፣ ሰሙን ወይ ወርሒ ክፈሉ። ባዕሉ ኣይሕደስን፣ ስለዚ ብዘይ ፍቓድኩም ዋላ ሓንቲ ኣይክፈልን።",
   "Pay in Birr or by card": "ብብር ወይ ብካርድ ክፈሉ",
   "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "ኣብ ኢትዮጵያ ቴሌብር፣ ኣብ ቦት Telegram Stars፣ ካብ ወጻኢ ድማ ብዶላር ኣመሪካ ካርድ ተጠቐሙ።",
-  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "እዚ መሕለፊ ቃል ኣብ ዝፈሰሰ ሓበሬታ ተራእዩ ስለ ዘሎ ውሑስ ኣይኮነን። ካልእ ምረጹ።"
+  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "እዚ መሕለፊ ቃል ኣብ ዝፈሰሰ ሓበሬታ ተራእዩ ስለ ዘሎ ውሑስ ኣይኮነን። ካልእ ምረጹ።",
+  "At least 6 characters. We'll email you a 6-digit code to check it's your email.": "እንተወሓደ 6 ፊደላት። እቲ ኢመይል ናትኩም ምዃኑ ንምርግጋጽ ባለ 6 ቁጽሪ ኮድ ክንሰደልኩም ኢና።"
 }

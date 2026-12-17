@@ -569,10 +569,8 @@
   "Prefer an app or a computer?": "Ma doorbidaa app ama kombiyuutar?",
   "Read about Habesha dating on Tebesa": "Akhri shukaansiga Xabashida ee Tebesa",
   "Start dating on Telegram": "Ka bilow shukaansiga Telegram",
-  "Use at least 8 characters.": "Isticmaal ugu yaraan 8 xaraf.",
   "Create a password": "Samee fure sir ah",
   "New password": "Fure sir ah oo cusub",
-  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "Ugu yaraan 8 xaraf. Waxaan kuu soo diri doonnaa koodh 6 god ah si aan u xaqiijino in iimaylku adiga kuu yahay.",
   "Back to log in": "Ku noqo galitaanka",
   "Forgot password?": "Ma ilowday furaha sirta ah?",
   "Send code": "Dir koodhka",
@@ -661,5 +659,6 @@
   "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you.": "Bixi maalin, toddobaad ama bil. Iskiis uma cusboonaado, markaa waxba lagaa ma jarayo adiga la'aantaa.",
   "Pay in Birr or by card": "Ku bixi Birr ama kaar",
   "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "Isticmaal telebirr Itoobiya, Telegram Stars bot-ka, ama kaar doollar Mareykan ah dibadda.",
-  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "Furahan sirta ah wuxuu ka soo muuqday xog la daadiyay, markaa ammaan maaha. Dooro mid kale."
+  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "Furahan sirta ah wuxuu ka soo muuqday xog la daadiyay, markaa ammaan maaha. Dooro mid kale.",
+  "At least 6 characters. We'll email you a 6-digit code to check it's your email.": "Ugu yaraan 6 xaraf. Waxaan kuu soo diri doonnaa koodh 6 god ah si aan u xaqiijino in iimaylku adiga kuu yahay."
 }

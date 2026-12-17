@@ -454,7 +454,7 @@
   "Pay": "",
   "by card": "kaardiin kaffali",
   "Enter a valid email, like name@example.com.": "Imeelii sirrii galchi, kan akka name@example.com.",
-  "Use at least 6 characters.": "Yoo xiqqaate arfii 6 fayyadami.",
+  "Use at least 6 characters.": "Yoo xiqqaate qubee 6 fayyadami.",
   "Enter your password.": "Jecha icciitii kee galchi.",
   "Tick this box to join.": "Makamuuf saanduqa kana mallatteessi.",
   "Not open just yet": "Ammaaf hin banamne",
@@ -569,10 +569,8 @@
   "Prefer an app or a computer?": "Appii ykn kompiitara filattaa?",
   "Read about Habesha dating on Tebesa": "Waa'ee wal baruu Habashaa Tebesa irratti dubbisi",
   "Start dating on Telegram": "Telegiraamii irratti wal baruu jalqabi",
-  "Use at least 8 characters.": "Yoo xiqqaate qubee 8 fayyadami.",
   "Create a password": "Jecha icciitii uumi",
   "New password": "Jecha icciitii haaraa",
-  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "Yoo xiqqaate qubee 8. Imeeliin kan kee ta'uu mirkaneessuuf koodii lakkoofsa 6 qabu siif ergina.",
   "Back to log in": "Gara seenuutti deebi'i",
   "Forgot password?": "Jecha icciitii irraanfattee?",
   "Send code": "Koodii ergi",
@@ -661,5 +659,6 @@
   "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you.": "Guyyaa tokkoof, torbee ykn ji'a tokkoof kaffali. Ofumaan hin haaromu, kanaaf hayyama kee malee homtuu hin kaffalamu.",
   "Pay in Birr or by card": "Birriin ykn kaardiin kaffali",
   "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "Itoophiyaa keessatti telebirr, botii keessatti Telegram Stars, alaa immoo kaardii doolaara Ameerikaatiin fayyadami.",
-  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "Jechi darbii kun odeeffannoo dhangala'e keessatti mul'ateera, kanaaf nageenya hin qabu. Kan biraa filadhu."
+  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "Jechi darbii kun odeeffannoo dhangala'e keessatti mul'ateera, kanaaf nageenya hin qabu. Kan biraa filadhu.",
+  "At least 6 characters. We'll email you a 6-digit code to check it's your email.": "Yoo xiqqaate qubee 6. Imeeliin kan kee ta'uu mirkaneessuuf koodii lakkoofsa 6 qabu siif ergina."
 }

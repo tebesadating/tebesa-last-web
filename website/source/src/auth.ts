@@ -46,7 +46,7 @@ export async function sendCode(email: string): Promise<Result> {
   } catch { return { ok: false, error: offline }; }
 }
 
-export const MIN_PASSWORD = 8;
+export const MIN_PASSWORD = 6;   // same as Supabase Auth (owner, 17 Dec)
 
 /** How often a password appears in known data leaks (HaveIBeenPwned, k-anonymity: only the first 5 characters of its
  *  SHA-1 leave the browser). 0 if not found or if the check can't be done, so a network problem never blocks joining. */

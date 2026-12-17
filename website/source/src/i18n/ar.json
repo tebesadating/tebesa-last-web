@@ -571,10 +571,8 @@
   "Prefer an app or a computer?": "تفضّل تطبيقًا أو حاسوبًا؟",
   "Read about Habesha dating on Tebesa": "اقرأ عن المواعدة الحبشية في Tebesa",
   "Start dating on Telegram": "ابدأ التعارف على تيليجرام",
-  "Use at least 8 characters.": "استخدم 8 أحرف على الأقل.",
   "Create a password": "أنشئ كلمة مرور",
   "New password": "كلمة مرور جديدة",
-  "At least 8 characters. We'll email you a 6-digit code to check it's your email.": "8 أحرف على الأقل. سنرسل إليك رمزًا من 6 أرقام للتأكد من أن البريد الإلكتروني لك.",
   "Back to log in": "العودة إلى تسجيل الدخول",
   "Forgot password?": "نسيت كلمة المرور؟",
   "Send code": "أرسل الرمز",
@@ -663,5 +661,6 @@
   "Pay for a day, a week or a month. It doesn't renew by itself, so nothing is charged without you.": "ادفع ليوم أو أسبوع أو شهر. لا يتجدد تلقائيًا، فلا يُخصم شيء دون علمك.",
   "Pay in Birr or by card": "ادفع بالبر أو بالبطاقة",
   "Use telebirr in Ethiopia, Telegram Stars in the bot, or a card in US dollars from abroad.": "استخدم telebirr في إثيوبيا، أو نجوم تيليجرام في البوت، أو بطاقة بالدولار الأمريكي من الخارج.",
-  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "ظهرت كلمة المرور هذه في تسريب بيانات، لذا فهي غير آمنة. اختر كلمة أخرى."
+  "This password has appeared in a data leak, so it isn't safe. Choose a different one.": "ظهرت كلمة المرور هذه في تسريب بيانات، لذا فهي غير آمنة. اختر كلمة أخرى.",
+  "At least 6 characters. We'll email you a 6-digit code to check it's your email.": "6 أحرف على الأقل. سنرسل إليك رمزًا من 6 أرقام للتأكد من أن البريد الإلكتروني لك."
 }
