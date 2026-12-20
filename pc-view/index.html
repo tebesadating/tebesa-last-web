@@ -1239,7 +1239,7 @@ function vShell() {
   const side = `<aside class="side"><div class="slogo" data-act="go" data-arg="home"><span class="t">${MARK(44)}</span><span class="wm">Tebesa</span></div>
     ${items.map(([id, k, d, n]) => `<button class="nitem ${act === id ? "on" : ""}" data-act="go" data-arg="${id}">${svg(d, 22)}<span>${T(k)}</span>${n ? `<span class="cnt">${n}</span>` : ""}</button>`).join("")}
     <button class="plusnav ${act === "plus" ? "on" : ""}" data-act="go" data-arg="plus"><span class="pi">${svg(P.medal, 20)}</span>
-      <span class="tx"><b>Tebesa Plus${prem ? " ✓" : ""}</b><small>${T(prem ? "edit_premium_active" : DB.pending() ? "receipt_sent_title" : "home_plus_body")}</small></span></button>
+      <span class="tx"><b>Tebesa Plus${prem ? " ✓" : ""}</b><small>${prem ? plusUntilHtml() : T(DB.pending() ? "receipt_sent_title" : "home_plus_body")}</small></span></button>
     <div class="grow"></div>
     <button class="nitem ${act === "settings" ? "on" : ""}" data-act="go" data-arg="settings">${svg(P.settings, 22)}<span>${T("settings")}</span></button>
     <div class="mecard" data-act="go" data-arg="me">${ava(me.photos[0] ?? 7, 40)}<span><b>${esc(me.name)}</b><small>${esc(placeOf(me) || me.job || "")}</small></span></div></aside>`;
@@ -1304,7 +1304,7 @@ function vHome() {
       <div class="tx"><b>${unread ? T("home_messages_some", unread) : T("home_messages_none")}</b><span>${T("home_messages_body")}</span></div>
       ${unread ? `<span class="badge-n">${unread}</span>` : `<span style="color:var(--muted)">${svg(P.chev, 24, "flip")}</span>`}</div>
     <div class="rowcard plus" data-act="push" data-arg="plus"><div class="i" style="background:rgba(255,255,255,.18);color:#F5A524">${svg(P.medal)}</div>
-      <div class="tx"><b>Tebesa Plus${prem ? " ✓" : ""}</b><span>${T(prem ? "edit_premium_active" : "home_plus_body")}</span></div>${prem ? "" : `<span class="up">${T("home_upgrade")}</span>`}</div>
+      <div class="tx"><b>Tebesa Plus${prem ? " ✓" : ""}</b><span>${prem ? plusUntilHtml() : T("home_plus_body")}</span></div>${prem ? "" : `<span class="up">${T("home_upgrade")}</span>`}</div>
     <div class="sec" style="margin-top:14px"><h4>${T("home_activity")}</h4></div><div style="height:10px"></div>
     <div class="acts">${notifList(true).replace('class="acts" style="border:0;border-radius:0"', 'style=""')}</div>
   </div></div></div>`;
@@ -1505,7 +1505,7 @@ function vMe() {
       <div class="acts3"><button data-act="push" data-arg="settings"><span class="b">${svg(P.settings)}</span>${T("settings")}</button>
         <button data-act="push" data-arg="edit"><span class="b p">${svg(P.edit)}</span>${T("edit_profile")}</button>
         <button data-act="push" data-arg="privacy"><span class="b">${svg(P.shield)}</span>${T("safety")}</button></div></div>
-    <div><div class="pluscard" data-act="push" data-arg="plus"><h3>Tebesa Plus${prem ? " ✓ " + T("plus_active") : ""}</h3><p>${T("plus_card_body")}</p><span class="b">${prem ? T("manage") : T("get_plus")}</span></div>
+    <div><div class="pluscard" data-act="push" data-arg="plus"><h3>Tebesa Plus${prem ? " ✓" : ""}</h3><p>${T(prem ? "plus_member" : "plus_card_body")}</p><span class="b">${prem ? plusUntilHtml() : T("get_plus")}</span></div>
       <div class="panel"><h4>${T("edit_photos_title")}</h4><div class="mephotos">${me.photos.map((s, i) => `<div class="pick">${art(s, i)}</div>`).join("")}</div></div>
       <div class="panel"><h4>${T("about_name", esc(me.name))}</h4><div class="facts" style="margin:0 0 14px">${me.job ? `<div>${svg(P.work, 18)}${esc(me.job)}</div>` : ""}${me.school ? `<div>${svg(P.school, 18)}${esc(me.school)}</div>` : ""}</div>
         <div class="chips">${goal ? `<span class="chip sel static">${goal[1]} ${T(goal[2])}</span>` : ""}${rel ? `<span class="chip static">${T(rel[1])}</span>` : ""}
@@ -1577,7 +1577,7 @@ function vSettings() {
         <div class="sblock div"><div class="t" style="font-size:15px;font-weight:400">${T("appearance")}</div><div class="chips">${["theme_system","theme_light","theme_dark"].map(k =>
           `<button class="chip ${themePref === k ? "sel" : ""}" data-act="theme" data-arg="${k}">${T(k)}</button>`).join("")}</div></div></div>
       <div class="slabel">${T("set_subscription")}</div><div class="scard"><div class="srow" data-act="push" data-arg="plus"><span class="k">${T("set_your_plan")}</span>
-        <span class="v">${prem ? "Tebesa Plus" : DB.pending() ? T("receipt_sent_title") : T("plan_free")}</span>${chev}</div></div>
+        <span class="v">${prem ? "Tebesa Plus" + (DB === LIVE_DB && L.until ? " · " + esc(plusDay(L.until)) : "") : DB.pending() ? T("receipt_sent_title") : T("plan_free")}</span>${chev}</div></div>
       <div class="slabel">${T("set_safety")}</div><div class="scard">
         <div class="srow" data-act="push" data-arg="privacy"><span class="k">${T("privacy_settings")}</span><span class="v">${pv.ghost ? T("ghost_mode") : ""}</span>${chev}</div>
         <div class="srow" data-act="push" data-arg="blocked"><span class="k">${T("blocked_title")}</span><span class="v">${DB.blocked().length || ""}</span>${chev}</div></div>
@@ -1633,7 +1633,7 @@ function vPlus() {
   return `<div class="wrap"><div class="plushero"><button class="iconbtn x" data-act="back" title="${T("close")}">${svg(P.close)}</button>
     <div>${MARK(56)}<div class="title">Tebesa Plus</div><div class="pitch">${T(prem ? "plus_member" : "plus_pitch")}</div><div style="height:22px"></div>
       ${PERKS.map(([k, d, desc]) => `<div class="perk"><span class="pi">${svg(d, 20)}</span><span><b>${T(k)}</b>${desc ? `<small>${T(desc)}</small>` : ""}</span></div>`).join("")}</div>
-    <div>${prem ? `<div class="pendbox">${svg(P.ok, 28)}<div><b>${T("plus_active_title")}</b><div style="font-size:13px;opacity:.85">${T("edit_premium_active")}</div></div></div>`
+    <div>${prem ? `<div class="pendbox">${svg(P.ok, 28)}<div><b>${T("plus_active_title")}</b><div style="font-size:13px;opacity:.85">${plusUntilHtml()}</div></div></div>`
       : pend ? `<div class="pendbox"><span style="color:#F5A524">${svg(P.hourglass, 26)}</span><div><b>${T("receipt_sent_title")}</b><div style="font-size:13px;opacity:.85">${T("pay_pending")}</div></div></div>`
       : `<div class="plans">${PLANS.map(([id, unit, , price, badge, usd]) => `<div class="plan ${S.plan === id ? "on" : ""}" data-act="plan" data-arg="${id}">
           <div class="bd">${badge ? T(badge) : "&nbsp;"}</div><div class="n">1</div><div class="u">${T(unit)}</div><div class="p">${T("birr_amount", price)}</div>${CARD_PAYMENTS ? `<div class="p2">${esc(usd)}</div>` : ""}</div>`).join("")}</div>
@@ -2198,10 +2198,16 @@ function plusCelebrateCheck(status, notifs) {
   try { localStorage.setItem(PLUS_SEEN_KEY, String(status.until)); } catch (e) {}
   if (fresh || longer) showPlusCelebration(status.until);
 }
+/** "27 December 2026" in the app's language. */
+function plusDay(until) {
+  const loc = { am: "am-ET", ti: "ti-ET", ar: "ar", om: "om-ET", so: "so-SO" }[lang] || "en-GB";
+  try { return new Date(until).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return String(until).slice(0, 10); }
+}
+/** For members: "Active until 27 December 2026" (escaped), or the old "active" line when the end date isn't known. */
+const plusUntilHtml = () => DB === LIVE_DB && L.until ? T("plus_until", plusDay(L.until)) : T("edit_premium_active");
 function showPlusCelebration(until) {
   if (document.querySelector(".pcel")) return;
-  const loc = { am: "am-ET", ti: "ti-ET", ar: "ar", om: "om-ET", so: "so-SO" }[lang] || "en-GB";
-  let day; try { day = new Date(until).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" }); } catch (e) { day = String(until).slice(0, 10); }
+  const day = plusDay(until);
   const colors = ["#FFD66B", "#F5A524", "#5B4CF0", "#14B8A6", "#FF6B9A", "#FFFFFF"];
   const conf = Array.from({ length: 56 }, (_, k) => `<span class="conf" style="left:${Math.random() * 100}%;background:${colors[k % colors.length]};animation-duration:${2.6 + Math.random() * 2.4}s;animation-delay:${Math.random() * .9}s;transform:rotate(${Math.random() * 360}deg)"></span>`).join("");
   const perks = ["perk_unlimited_likes", "perk_likes", "perk_rewind", "perk_messages", "perk_global"];
@@ -2223,7 +2229,7 @@ async function refreshAll() {
     appApi({ action: "notifications" }), appApi({ action: "likes" })]);
   const v = r => r.status === "fulfilled" ? r.value : null;
   const status = v(st), matches = v(ms), inbox = v(ib), notifs = v(nt), likes = v(lk);
-  if (status) { L.premium = !!status.gold; L.pending = !!status.pending_receipt; L.privacy.ghost = !!status.ghost_mode; L.notifUnread = status.unread || 0; applyServerPrices(status.plans); }
+  if (status) { L.until = status.gold ? status.until || null : null; L.premium = !!status.gold; L.pending = !!status.pending_receipt; L.privacy.ghost = !!status.ghost_mode; L.notifUnread = status.unread || 0; applyServerPrices(status.plans); }
   if (matches) L.matchIds = (matches.matches || []).map(pr => toPerson(pr).id);
   if (inbox) { L.threads = inbox.threads || {}; Object.values(inbox.peers || {}).forEach(pr => { if (!L.people[pr.id]) toPerson(pr); }); syncConvos(); }
   if (notifs) { L.notifs = notifs.items || []; L.notifUnread = notifs.unread || 0; }
