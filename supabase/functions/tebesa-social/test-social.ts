@@ -59,7 +59,9 @@ const fetchFn = (async (url: string, init: any) => {
   return new Response(JSON.stringify({ ok: true, matched: !!back }), { status: 200 });
 }) as unknown as typeof fetch;
 const sent: any[] = [];
-const env = () => ({ db: { from }, botToken: BOT, sbUrl: "https://x.supabase.co", serviceKey: "svc", fetchFn, tg: async (_m: string, b: any) => { sent.push(b); }, now: () => NOW });
+const removed: string[] = []; let rmError: any = null;
+const storage = { from: (_b: string) => ({ remove: async (paths: string[]) => { if (rmError) return { data: null, error: rmError }; removed.push(...paths); return { data: paths, error: null }; } }) };
+const env = () => ({ db: { from, storage }, botToken: BOT, sbUrl: "https://x.supabase.co", serviceKey: "svc", fetchFn, tg: async (_m: string, b: any) => { sent.push(b); }, now: () => NOW });
 function initData(id: number) {
   const p = new URLSearchParams(); p.set("auth_date", String(Math.floor(Date.now() / 1000))); p.set("user", JSON.stringify({ id }));
   const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
@@ -129,4 +131,32 @@ T.users[0].religion = "Muslim"; T.users[0].city = "Addis Ababa"; T.users[4].reli
 { const d = (await call(22, { action: "details", ids: [U(1), U(5), "bad"] }))[1].details;
   ok(d[U(1)].religion === "Muslim" && d[U(1)].city === "Addis Ababa" && d[U(1)].height === 172 && !d[U(5)], "details for cards (banned left out)"); }
 ok((await call(11, { action: "profile_set", height: null }))[1].height === null && T.users[0].height_cm === null, "height cleared");
+// ---- receipts clean-up (cron_receipts) ----
+{
+  T.payments = [
+    { id: "p1", receipt_path: "u/old-approved.jpg", status: "approved", reviewed_at: iso(NOW - 4 * 86400000), created_at: iso(NOW - 5 * 86400000) },
+    { id: "p2", receipt_path: "u/old-rejected.jpg", status: "rejected", reviewed_at: iso(NOW - 3.5 * 86400000), created_at: iso(NOW - 4 * 86400000) },
+    { id: "p3", receipt_path: "u/new-approved.jpg", status: "approved", reviewed_at: iso(NOW - 1 * 86400000), created_at: iso(NOW - 2 * 86400000) },
+    { id: "p4", receipt_path: "u/pending.jpg", status: "pending", reviewed_at: null, created_at: iso(NOW - 30 * 86400000) },
+    { id: "p5", receipt_path: "u/old-no-review-time.jpg", status: "approved", reviewed_at: null, created_at: iso(NOW - 40 * 86400000) },
+    { id: "p6", receipt_path: null, status: "approved", reviewed_at: iso(NOW - 9 * 86400000), created_at: iso(NOW - 9 * 86400000) },
+  ];
+  const bad = await (await handle(new Request("http://x", { method: "POST", body: JSON.stringify({ action: "cron_receipts", nonce: "0".repeat(48) }) }), env())).json();
+  ok(bad.error === "unauthorized" && removed.length === 0, "receipts: needs a valid one-time code");
+  T.cron_nonces = [{ nonce: "c".repeat(48), created_at: iso(NOW - 60_000) }];
+  const r = await handle(new Request("http://x", { method: "POST", body: JSON.stringify({ action: "cron_receipts", nonce: "c".repeat(48) }) }), env());
+  const out = await r.json();
+  ok(r.status === 200 && out.deleted === 3, "receipts: 3 old checked receipts deleted", out);
+  ok(JSON.stringify(removed.sort()) === JSON.stringify(["u/old-approved.jpg", "u/old-no-review-time.jpg", "u/old-rejected.jpg"]), "receipts: right files removed", removed);
+  ok(T.payments.find((p) => p.id === "p3").receipt_path === "u/new-approved.jpg", "receipts: checked 1 day ago is kept");
+  ok(T.payments.find((p) => p.id === "p4").receipt_path === "u/pending.jpg", "receipts: waiting for review is never deleted");
+  ok(T.payments.find((p) => p.id === "p1").receipt_path === null && T.payments.length === 6, "receipts: payment rows kept, picture link cleared");
+  ok(T.cron_nonces.length === 0, "receipts: one-time code used up");
+  T.cron_nonces = [{ nonce: "d".repeat(48), created_at: iso(NOW - 60_000) }]; rmError = { message: "boom" }; removed.length = 0;
+  T.payments.push({ id: "p7", receipt_path: "u/x.jpg", status: "approved", reviewed_at: iso(NOW - 5 * 86400000), created_at: iso(NOW - 5 * 86400000) });
+  const o2 = await (await handle(new Request("http://x", { method: "POST", body: JSON.stringify({ action: "cron_receipts", nonce: "d".repeat(48) }) }), env())).json();
+  ok(o2.failed === 1 && T.payments.find((p) => p.id === "p7").receipt_path === "u/x.jpg", "receipts: if Storage fails, the link is kept for next time", o2);
+  rmError = null;
+}
+
 console.log(fails ? `${fails} FAILED` : "ALL OK"); if (fails) Deno.exit(1);

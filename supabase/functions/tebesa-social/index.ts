@@ -18,6 +18,9 @@
 //   cron_expiry { nonce }               -> daily job (pg_cron "tebesa-gold-expiry", 06:00 UTC): tells members their Plus ends
 //                                           in 3 days, and that it has ended. Signed in by a one-time code the job writes
 //                                           to public.cron_nonces just before calling (no shared secret needed).
+//   cron_receipts { nonce }             -> daily job (pg_cron "tebesa-clean-receipts"): deletes Telebirr receipt pictures from
+//                                           Storage 3 days after an admin approved or rejected the payment. Receipts still
+//                                           waiting for review are never deleted. The payment record stays (receipt_path -> null).
 //   details {ids ≤100}                  -> { details: { id: {height, religion, city} } }  for Discover cards (skips restricted users)
 //   supers                              -> { ids, profiles, left, limit }  who super liked me (and I haven't answered yet),
 //                                           with small profile cards (first name, age, photos) — shown to free members too
@@ -115,6 +118,27 @@ async function tgSend(e: Env, chatId: number, text: string) {
   } catch { /* best effort */ }
 }
 
+export const RECEIPT_KEEP_DAYS = 3;
+/** Deletes receipt pictures of payments that were approved or rejected more than RECEIPT_KEEP_DAYS days ago. */
+export async function cleanReceipts(e: Env, now: number) {
+  const cutoff = now - RECEIPT_KEEP_DAYS * 86400000;
+  const { data: rows, error } = await e.db.from("payments").select("id,receipt_path,status,reviewed_at,created_at")
+    .in("status", ["approved", "rejected"]).limit(2000);
+  if (error) throw new Error("db_payments: " + error.message);
+  // Checked more than 3 days ago (old rows without a review time count from when they were made).
+  const due = (rows ?? []).filter((r: any) => r.receipt_path &&
+    new Date(r.reviewed_at ?? r.created_at).getTime() < cutoff);
+  let deleted = 0, failed = 0;
+  for (let i = 0; i < due.length; i += 100) {
+    const batch = due.slice(i, i + 100);
+    const { error: rmErr } = await e.db.storage.from("receipts").remove(batch.map((r: any) => r.receipt_path));
+    if (rmErr) { failed += batch.length; console.error("receipt remove failed", rmErr.message ?? rmErr); continue; }
+    await e.db.from("payments").update({ receipt_path: null }).in("id", batch.map((r: any) => r.id));
+    deleted += batch.length;
+  }
+  return { deleted, failed, kept_days: RECEIPT_KEEP_DAYS };
+}
+
 /** Daily Plus reminders (same rules and flags as rapid-processor's old cron_expiry, with the name "Tebesa Plus"). */
 export async function plusExpiry(e: Env, now: number) {
   const DAY = 86400000, iso = (t: number) => new Date(t).toISOString();
@@ -148,14 +172,14 @@ export async function handle(req: Request, e: Env): Promise<Response> {
     if (raw.length > 50_000) return json({ error: "payload_too_large" }, 413);
     let body: any; try { body = JSON.parse(raw); } catch { return json({ error: "bad_json" }, 400); }
     if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
-    if (body.action === "cron_expiry") {
+    if (body.action === "cron_expiry" || body.action === "cron_receipts") {
       const nonce = String(body.nonce ?? "");
       if (!/^[a-f0-9]{48}$/.test(nonce)) return json({ error: "unauthorized" }, 401);
       const { data: used } = await e.db.from("cron_nonces").delete().eq("nonce", nonce).gte("created_at", new Date(now - 10 * 60_000).toISOString()).select("nonce");
       if (!used?.length) return json({ error: "unauthorized" }, 401);
       await e.db.from("cron_nonces").delete().lt("created_at", new Date(now - 86400000).toISOString());
-      const out = await plusExpiry(e, now);
-      console.log("cron_expiry", JSON.stringify(out));
+      const out = body.action === "cron_receipts" ? await cleanReceipts(e, now) : await plusExpiry(e, now);
+      console.log(body.action, JSON.stringify(out));
       return json({ ok: true, ...out });
     }
     let tid = 0;
