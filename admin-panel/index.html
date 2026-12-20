@@ -755,11 +755,11 @@ function livePayView() {
         <div class="fact"><small>Submitted</small><b>${ago(when)}</b></div>${x.reviewed_at ? `<div class="fact"><small>Reviewed</small><b>${date(Date.parse(x.reviewed_at))}</b></div>` : ""}</div>
       ${x.receipt_url ? `<div class="receipt" id="zoom"><img src="${esc(x.receipt_url)}" alt="Receipt"></div>` : `<div class="card empty">No picture</div>`}
       ${P.status === "pending" ? `<div class="acts"><button class="btn ok" id="approve">${svg(I.check, 18)}Approve · turn on Plus</button><button class="btn bad" id="reject">${svg(I.x, 18)}Reject</button></div>`
-        : `<div class="warn ${P.status === "approved" ? "good" : ""}" style="margin-top:14px">${svg(P.status === "approved" ? I.check : I.x)}<span>${P.status === "approved" ? "Approved" : "Rejected" + (x.note ? ": " + esc(x.note) : "")}</span></div>`}</div>`;
+        : `<div class="warn ${P.status === "approved" ? "good" : ""}" style="margin-top:14px">${svg(P.status === "approved" ? I.check : I.x)}<span>${P.status === "approved" ? (/^auto-approved/.test(x.note || "") ? "Approved automatically (no review). The picture is kept 3 days." : "Approved") : "Rejected" + (x.note ? ": " + esc(x.note) : "")}</span></div>`}</div>`;
   }
   return `<div class="tabs">${tabs}<span style="flex:1"></span><button class="btn out" id="payReload">${P.busy ? "Loading…" : "Refresh"}</button></div>
     <div class="split"><div class="card" style="padding:8px">${P.items.map(i => `<div class="qitem ${String(i.id) === String(P.sel) ? "on" : ""}" data-p="${esc(String(i.id))}">
-      ${ava(7 + (Number(String(i.id).replace(/\D/g, "").slice(-3)) || 1) % 50, 40)}<div class="tx"><b>${esc(i.name)}</b><span>${esc(planName(i.plan))} · ${birr(Number(i.amount) || 0)} · ${ago(Date.parse(i.at) || Date.now())}</span></div>${statusPill(P.status)}</div>`).join("")
+      ${ava(7 + (Number(String(i.id).replace(/\D/g, "").slice(-3)) || 1) % 50, 40)}<div class="tx"><b>${esc(i.name)}</b><span>${esc(planName(i.plan))} · ${birr(Number(i.amount) || 0)} · ${ago(Date.parse(i.at) || Date.now())}${/^auto-approved/.test(i.note || "") ? " · ⚡ Auto" : ""}</span></div>${statusPill(P.status)}</div>`).join("")
       || `<div class="empty">No receipts.</div>`}</div>${detail}</div>`;
 }
 function liveWirePay() {
@@ -1047,7 +1047,8 @@ openUser = async function (id) {
 };
 
 /* ---- Settings: prices ---- */
-const loadSet = () => load("set", async S => { const out = await adminCall("admin_settings"); S.plans = out.plans || []; S.free = out.free_daily_swipes; S.admins = out.admins; });
+const loadSet = () => load("set", async S => { const out = await adminCall("admin_settings"); S.plans = out.plans || []; S.free = out.free_daily_swipes; S.admins = out.admins;
+  S.auto = !!out.auto_approve; S.autoAt = out.auto_changed_at; });
 const PLAN_LABEL = { daily: "1 day", weekly: "1 week", monthly: "1 month" };
 setView = function () {
   const S = LV.set;
@@ -1066,11 +1067,26 @@ setView = function () {
       <div class="lrow"><div style="flex:1"><b>Free swipes per day</b><div class="muted small">Tebesa Plus is unlimited</div></div><b>${esc(S.free)}</b></div>
       <div class="lrow"><div style="flex:1"><b>Admins</b><div class="muted small">Telegram accounts in the server setting ADMIN_TELEGRAM_IDS</div></div><b>${esc(S.admins)}</b></div>
       <div class="muted small" style="margin-top:12px;line-height:18px">These are set in the apps and on the server, not from this panel. Ask your developer to change them.</div></div>
+    <div class="card"><div class="ch"><h3>Telebirr receipts</h3><span class="pill ${S.auto ? "p-ok" : "p-gray"}">${S.auto ? "Automatic" : "Manual"}</span></div>
+      <div class="lrow"><div style="flex:1"><b>Approve receipts automatically</b><div class="muted small" style="line-height:18px">On: Tebesa Plus switches on the moment someone uploads a Telebirr receipt. Off: receipts wait for you in Payments.
+        You can still look at the automatic ones under Payments → Approved for 3 days, while the picture is kept. Limit: one automatic approval per person every 3 days.</div>
+        ${S.autoAt ? `<div class="muted small" style="margin-top:4px">Last changed ${ago(Date.parse(S.autoAt))}</div>` : ""}</div>
+        <button class="sw ${S.auto ? "on" : ""}" id="autoSw" aria-label="Approve receipts automatically" aria-pressed="${S.auto}"></button></div></div>
     <div class="card"><div class="ch"><h3>Test a Telegram Stars payment</h3><span class="pill p-gray">Admins only</span></div>
       <p class="muted" style="line-height:20px;margin:0 0 12px">Pay <b>1 ⭐ Star</b> from your own Telegram to check the whole Stars flow: invoice, payment, and Tebesa Plus switching on by itself (you get 1 day). Normal members never see this price.</p>
       <div class="acts" style="justify-content:flex-end"><button class="btn pri" id="starsTest">Pay 1 ⭐ (test)</button></div></div></div>`;
 };
 wireSet = function () {
+  document.getElementById("autoSw")?.addEventListener("click", () => {
+    const S = LV.set, on = !S.auto;
+    confirmBox(on ? "Turn on automatic approval?" : "Back to manual approval?",
+      on ? "Every new Telebirr receipt gives Tebesa Plus at once, without your review (one per person every 3 days). Receipts are kept 3 days so you can still look at them under Payments → Approved."
+         : "New Telebirr receipts will wait for you in Payments → Pending again. Plus already given stays.",
+      on ? "Turn on" : "Switch to manual", on ? "ok" : "pri", async () => {
+        try { await adminCall("admin_auto_set", { on }); toast(on ? "Automatic approval is ON" : "Back to manual approval"); }
+        catch (e) { fail("change the setting", e); }
+        S.loaded = false; render(); });
+  });
   document.getElementById("starsTest")?.addEventListener("click", async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = "Opening Telegram…";
     try {

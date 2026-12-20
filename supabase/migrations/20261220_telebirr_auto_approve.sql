@@ -1,0 +1,6 @@
+-- Owner switch: approve Telebirr receipts automatically (Plus at once). The owner looks at the receipts later in
+-- Payments -> Approved (pictures are kept 3 days). Off by default. Switched in the admin panel (tebesa-mod admin_auto_set).
+-- Works for every app (bot, web, Android, old app) because it runs in the database when a receipt payment is saved.
+-- Limit: one automatic approval per person every 3 days; a second receipt within 3 days waits for an admin as before.
+-- Rollback: drop trigger payments_telebirr_auto on public.payments; drop function public.telebirr_auto_approve(); drop table public.app_settings;
+-- (Applied 2026-12-20 as migration "telebirr_auto_approve"; full text is in Supabase supabase_migrations.)

@@ -417,7 +417,20 @@ Deno.serve(async (req) => {
       if (action === "admin_settings") {
         const { data: plans, error } = await db.from("plans").select("id,days,price_etb,price_stars,active").neq("id", "admin_test").order("days");
         if (error) return json({ error: "db_plans: " + error.message }, 500);
-        return json({ plans: plans ?? [], free_daily_swipes: FREE_DAILY_SWIPES, admins: ADMINS.length });
+        const { data: auto } = await db.from("app_settings").select("value,updated_at,updated_by").eq("key", "telebirr_auto_approve").maybeSingle();
+        return json({ plans: plans ?? [], free_daily_swipes: FREE_DAILY_SWIPES, admins: ADMINS.length,
+          auto_approve: auto?.value === true, auto_changed_at: auto?.updated_at ?? null });
+      }
+
+      // Automatic Telebirr approval on/off. When on, the database approves each new receipt at once (trigger
+      // payments_telebirr_auto; one per person every 3 days). Admins can still look at them under Approved.
+      if (action === "admin_auto_set") {
+        const on = body.on === true;
+        const { error } = await db.from("app_settings").upsert(
+          { key: "telebirr_auto_approve", value: on, updated_at: new Date().toISOString(), updated_by: tgu.id }, { onConflict: "key" });
+        if (error) return json({ error: "db_settings: " + error.message }, 500);
+        await audit(tgu.id, on ? "Turned ON automatic Telebirr approval" : "Turned OFF automatic Telebirr approval", "Telebirr receipts");
+        return json({ ok: true, auto_approve: on });
       }
 
       if (action === "admin_plan_save") {
