@@ -387,9 +387,35 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
 
-      // Prices (plans table) and fixed limits.
+      // Admin-only: a real Telegram Stars payment for 1 Star that gives the admin 1 day of Plus, to test the whole
+      // Stars flow cheaply. Uses the hidden plan "admin_test" (inactive, so nobody else can buy it). tebesa-pay
+      // checks and approves it exactly like a normal Stars purchase.
+      if (action === "admin_stars_test") {
+        const { data: me } = await db.from("users").select("id").eq("telegram_id", tgu.id).maybeSingle();
+        if (!me) return json({ error: "no_profile" }, 403);
+        const { data: pl } = await db.from("plans").select("id,days,price_stars").eq("id", "admin_test").maybeSingle();
+        if (!pl) return json({ error: "test_plan_missing" }, 500);
+        const { data: pay, error: pErr } = await db.from("payments").insert({
+          user_id: me.id, plan_id: pl.id, method: "stars", amount: pl.price_stars, currency: "XTR", status: "pending", note: "admin test",
+        }).select("id").single();
+        if (pErr) return json({ error: "db_payments: " + pErr.message }, 500);
+        const res: any = await tg("createInvoiceLink", {
+          title: "Tebesa Plus · Admin test",
+          description: "Test payment: 1 day of Tebesa Plus for 1 Star (admins only).",
+          payload: String(pay.id), currency: "XTR",
+          prices: [{ label: "Plus 1 day (test)", amount: pl.price_stars }],
+        });
+        if (!res?.ok) {
+          await db.from("payments").update({ status: "failed", note: "admin test: " + String(res?.description ?? "") }).eq("id", pay.id);
+          return json({ error: "invoice_failed: " + String(res?.description ?? "") }, 502);
+        }
+        await audit(tgu.id, "Started Stars test payment", "1 Star", String(pay.id));
+        return json({ url: res.result, payment: pay.id, stars: pl.price_stars, days: pl.days });
+      }
+
+      // Prices (plans table) and fixed limits. The hidden test plan is left out.
       if (action === "admin_settings") {
-        const { data: plans, error } = await db.from("plans").select("id,days,price_etb,price_stars,active").order("days");
+        const { data: plans, error } = await db.from("plans").select("id,days,price_etb,price_stars,active").neq("id", "admin_test").order("days");
         if (error) return json({ error: "db_plans: " + error.message }, 500);
         return json({ plans: plans ?? [], free_daily_swipes: FREE_DAILY_SWIPES, admins: ADMINS.length });
       }
@@ -397,7 +423,7 @@ Deno.serve(async (req) => {
       if (action === "admin_plan_save") {
         const id = String(body.id ?? "");
         const { data: old } = await db.from("plans").select("id,price_etb,price_stars,active").eq("id", id).maybeSingle();
-        if (!old) return json({ error: "bad_plan" }, 400);
+        if (!old || id === "admin_test") return json({ error: "bad_plan" }, 400);
         const birr = Math.floor(Number(body.price_etb)), stars = Math.floor(Number(body.price_stars));
         if (!(birr >= 1 && birr <= 1_000_000) || !(stars >= 1 && stars <= 1_000_000)) return json({ error: "bad_price" }, 400);
         const active = body.active !== false;

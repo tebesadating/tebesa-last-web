@@ -1065,9 +1065,32 @@ setView = function () {
       <div class="lrow"><div style="flex:1"><b>Support on Telegram</b><div class="muted small">For receipts and questions</div></div><b>${esc(settings.telegram)}</b></div>
       <div class="lrow"><div style="flex:1"><b>Free swipes per day</b><div class="muted small">Tebesa Plus is unlimited</div></div><b>${esc(S.free)}</b></div>
       <div class="lrow"><div style="flex:1"><b>Admins</b><div class="muted small">Telegram accounts in the server setting ADMIN_TELEGRAM_IDS</div></div><b>${esc(S.admins)}</b></div>
-      <div class="muted small" style="margin-top:12px;line-height:18px">These are set in the apps and on the server, not from this panel. Ask your developer to change them.</div></div></div>`;
+      <div class="muted small" style="margin-top:12px;line-height:18px">These are set in the apps and on the server, not from this panel. Ask your developer to change them.</div></div>
+    <div class="card"><div class="ch"><h3>Test a Telegram Stars payment</h3><span class="pill p-gray">Admins only</span></div>
+      <p class="muted" style="line-height:20px;margin:0 0 12px">Pay <b>1 ⭐ Star</b> from your own Telegram to check the whole Stars flow: invoice, payment, and Tebesa Plus switching on by itself (you get 1 day). Normal members never see this price.</p>
+      <div class="acts" style="justify-content:flex-end"><button class="btn pri" id="starsTest">Pay 1 ⭐ (test)</button></div></div></div>`;
 };
 wireSet = function () {
+  document.getElementById("starsTest")?.addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Opening Telegram…";
+    try {
+      const out = await adminCall("admin_stars_test");
+      if (TGW && typeof TGW.openInvoice === "function") {
+        // Inside Telegram: the payment sheet opens on top of the admin panel.
+        TGW.openInvoice(out.url, st => {
+          if (st === "paid") toast("Paid ✓ Tebesa Plus is on for 1 day. Check the bot's message.");
+          else if (st === "cancelled") toast("Payment cancelled");
+          else if (st === "failed") toast("Payment failed — try again");
+          else toast("Payment: " + st);
+        });
+      } else {
+        // Android app / browser: Telegram opens the invoice.
+        if (window.TebesaApp) location.href = out.url; else window.open(out.url, "_blank");
+        toast("Finish the payment in Telegram. Plus switches on by itself.");
+      }
+    } catch (err) { fail("stars test", err); }
+    b.disabled = false; b.textContent = "Pay 1 ⭐ (test)";
+  });
   document.getElementById("saveSet")?.addEventListener("click", () => {
     const S = LV.set, changed = [];
     for (const p of S.plans) {
