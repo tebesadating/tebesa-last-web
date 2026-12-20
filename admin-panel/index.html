@@ -673,8 +673,12 @@ async function gw(body) {
 // The admin sign-in is kept on this device for 30 days (renewed while you use it). If you are signed in to the Tebesa
 // web app in this browser, that sign-in is used too, so no second sign-in is needed.
 const SHARED_KEY = "tebesa-session";
+// Inside the Tebesa Android app the admin page opens in the app, and the app hands over its own sign-in
+// through a private bridge (window.TebesaApp), so the token never appears in the address.
+const appSession = () => { try { return window.TebesaApp && typeof TebesaApp.session === "function" ? String(TebesaApp.session() || "") : ""; } catch (e) { return ""; } };
 const getSession = () => { try {
-  const s = localStorage.getItem(SESSION_KEY) || (sessionStorage.getItem("tebesa-admin-noshared") ? "" : localStorage.getItem(SHARED_KEY)) || "";
+  const noShared = sessionStorage.getItem("tebesa-admin-noshared");
+  const s = localStorage.getItem(SESSION_KEY) || (noShared ? "" : appSession() || localStorage.getItem(SHARED_KEY)) || "";
   return /^[a-f0-9]{64}$/.test(s) ? s : ""; } catch (e) { return ""; } };
 async function adminCall(api_action, rest = {}) {
   const r = TGW ? await tgCall(api_action, rest) : await gw({ action: "call", session: getSession(), fn: "rapid-processor", api_action, ...rest });
