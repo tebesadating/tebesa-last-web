@@ -1069,7 +1069,7 @@ setView = function () {
       <div class="muted small" style="margin-top:12px;line-height:18px">These are set in the apps and on the server, not from this panel. Ask your developer to change them.</div></div>
     <div class="card"><div class="ch"><h3>Telebirr receipts</h3><span class="pill ${S.auto ? "p-ok" : "p-gray"}">${S.auto ? "Automatic" : "Manual"}</span></div>
       <div class="lrow"><div style="flex:1"><b>Approve receipts automatically</b><div class="muted small" style="line-height:18px">On: Tebesa Plus switches on the moment someone uploads a Telebirr receipt. Off: receipts wait for you in Payments.
-        You can still look at the automatic ones under Payments → Approved for 3 days, while the picture is kept. Limit: one automatic approval per person every 3 days.</div>
+        You can still look at the automatic ones under Payments → Approved for 3 days, while the picture is kept. Limit: a person's next receipt is approved automatically once their previous automatic plan has run out (Daily buyers can renew every day); a receipt sent while it's still running waits for you.</div>
         ${S.autoAt ? `<div class="muted small" style="margin-top:4px">Last changed ${ago(Date.parse(S.autoAt))}</div>` : ""}</div>
         <button class="sw ${S.auto ? "on" : ""}" id="autoSw" aria-label="Approve receipts automatically" aria-pressed="${S.auto}"></button></div></div>
     <div class="card"><div class="ch"><h3>Test a Telegram Stars payment</h3><span class="pill p-gray">Admins only</span></div>
@@ -1080,7 +1080,7 @@ wireSet = function () {
   document.getElementById("autoSw")?.addEventListener("click", () => {
     const S = LV.set, on = !S.auto;
     confirmBox(on ? "Turn on automatic approval?" : "Back to manual approval?",
-      on ? "Every new Telebirr receipt gives Tebesa Plus at once, without your review (one per person every 3 days). Receipts are kept 3 days so you can still look at them under Payments → Approved."
+      on ? "Every new Telebirr receipt gives Tebesa Plus at once, without your review (the plan they chose: 1, 7 or 30 days; a new one once the last automatic plan has run out). Receipts are kept 3 days so you can still look at them under Payments → Approved."
          : "New Telebirr receipts will wait for you in Payments → Pending again. Plus already given stays.",
       on ? "Turn on" : "Switch to manual", on ? "ok" : "pri", async () => {
         try { await adminCall("admin_auto_set", { on }); toast(on ? "Automatic approval is ON" : "Back to manual approval"); }
