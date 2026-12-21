@@ -30,7 +30,7 @@ export const PLANS = [
 
 export const PERKS = [
   ["See who likes you", "Open your Likes list without guessing."],
-  ["Unlimited likes", "Like as many people as you want."],
+  ["More likes and swipes every day", "Get more likes and swipes than free members every day."],
   ["Rewind", "Bring back the last person you swiped."],
   ["3 messages a day before a match", "Say hello first."],
   ["Ghost Mode", "Browse privately and stay out of everyone's Likes list."],

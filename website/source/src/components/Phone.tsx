@@ -85,7 +85,7 @@ export function PlusScreen() {
   return (
     <div className="-mt-8 flex min-h-0 flex-1 flex-col items-center bg-indigo px-5 pt-16 text-white">
       <Mark size={60} /><p className="mt-2 font-display text-[27px] font-bold">Tebesa Plus</p>
-      <ul className="mt-7 w-full space-y-4 text-[14px] font-semibold">{["See who likes you", "Unlimited likes", "Rewind your last swipe", "3 messages a day", "Ghost Mode"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-white/18"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden><path d="m5 12 5 5 9-10" /></svg></span>{t}</li>)}</ul>
+      <ul className="mt-7 w-full space-y-4 text-[14px] font-semibold">{["See who likes you", "More likes and swipes every day", "Rewind your last swipe", "3 messages a day", "Ghost Mode"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full bg-white/18"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden><path d="m5 12 5 5 9-10" /></svg></span>{t}</li>)}</ul>
     </div>
   );
 }
