@@ -131,8 +131,8 @@
     .side { order:2; width:100% !important; flex-direction:row; padding:4px 4px calc(4px + env(safe-area-inset-bottom)) !important; border-inline-end:0; border-top:1px solid var(--line); }
     .side .brand, .side .me, .nav .sec { display:none !important; }
     .nav { display:flex; width:100%; overflow-x:auto; scrollbar-width:none; } .nav::-webkit-scrollbar { display:none; }
-    .nav a { flex:1 0 50px; flex-direction:column; gap:2px; padding:6px 2px; margin:0; font-size:10px; position:relative; border-radius:10px; }
-    .nav a .lbl { display:none !important; } .nav a .sl { display:block; white-space:nowrap; }
+    .nav a { flex:1 1 0; min-width:0; flex-direction:column; gap:2px; padding:6px 1px; margin:0; font-size:9.5px; position:relative; border-radius:10px; }
+    .nav a .lbl { display:none !important; } .nav a .sl { display:block; white-space:nowrap; overflow:hidden; text-overflow:clip; max-width:100%; }
     .nav a .ct { display:grid !important; position:absolute; top:2px; inset-inline-start:calc(50% + 4px); min-width:18px; height:18px; font-size:10px; padding:0 5px; }
     .main { order:1; min-height:0; }
     .top { height:56px; padding:0 8px 0 12px; gap:6px; }
@@ -307,7 +307,7 @@ function confirmBox(title, body, label, cls, onOk) {
 
 /* ---------------- layout ---------------- */
 const NAV = [["overview","Overview",I.dash],["payments","Payments",I.pay,"payments"],["reports","Reports",I.flag,"reports"],["verif","Verification",I.verify,"verif"],
-  ["users","Users",I.users],["settings","Plans & settings",I.gear],["audit","Audit log",I.log]];
+  ["users","Users",I.users],["rules","Rules",I.star],["settings","Plans & settings",I.gear],["audit","Audit log",I.log]];
 function render() {
   document.documentElement.classList.toggle("dark", dark);
   const root = document.getElementById("root");
@@ -316,21 +316,21 @@ function render() {
       <div class="brand"><span class="mk"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='440' viewBox='10 -70 440 440'%3E%3Cdefs%3E%3ClinearGradient id='tbs-pinkOrange' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234536CF'/%3E%3Cstop offset='48%25' stop-color='%235B4CF0'/%3E%3Cstop offset='100%25' stop-color='%237B6FF6'/%3E%3C/linearGradient%3E%3ClinearGradient id='tbs-orangeGold' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230E9F92'/%3E%3Cstop offset='55%25' stop-color='%2314B8A6'/%3E%3Cstop offset='100%25' stop-color='%233CD3C0'/%3E%3C/linearGradient%3E%3Cfilter id='tbs-softShadow' x='-30%25' y='-30%25' width='160%25' height='160%25'%3E%3CfeDropShadow dx='0' dy='7' stdDeviation='6' flood-opacity='.16'/%3E%3C/filter%3E%3C/defs%3E%3Crect x='12' y='-68' width='436' height='436' rx='104' fill='%23fff' stroke='%23E6E1F7' stroke-width='4'/%3E%3Cg filter='url(%23tbs-softShadow)'%3E%3Ccircle cx='142' cy='63' r='28' fill='url(%23tbs-pinkOrange)'/%3E%3Cpath d='M65 246 C65 175 91 126 142 126 C188 126 220 157 230 194 C211 169 191 158 168 158 C144 158 126 172 119 195 L119 246 C119 258 111 266 98 266 C78 266 65 258 65 246Z' fill='url(%23tbs-pinkOrange)'/%3E%3Cpath d='M168 158 C201 158 220 180 220 205 C220 231 203 249 182 260 C171 266 160 259 160 248 C160 239 166 231 175 225 C185 218 190 211 190 202 C190 191 181 184 168 184 C151 184 140 193 134 205 C126 219 116 220 108 211 C101 203 104 190 113 180 C126 165 144 158 168 158Z' fill='url(%23tbs-pinkOrange)'/%3E%3C/g%3E%3Cg filter='url(%23tbs-softShadow)'%3E%3Ccircle cx='302' cy='63' r='28' fill='url(%23tbs-orangeGold)'/%3E%3Cpath d='M230 194 C240 157 272 126 318 126 C369 126 395 175 395 246 C395 258 382 266 362 266 C349 266 341 258 341 246 L341 195 C334 172 316 158 292 158 C269 158 249 169 230 194Z' fill='url(%23tbs-orangeGold)'/%3E%3Cpath d='M292 158 C316 158 334 165 347 180 C356 190 359 203 352 211 C344 220 334 219 326 205 C320 193 309 184 292 184 C279 184 270 191 270 202 C270 211 275 218 285 225 C294 231 300 239 300 248 C300 259 289 266 278 260 C257 249 240 231 240 205 C240 180 259 158 292 158Z' fill='url(%23tbs-orangeGold)'/%3E%3C/g%3E%3Cpath d='M230 158 C247 139 274 139 292 158 C310 139 337 139 354 158 C376 183 359 213 334 233 L292 268 L250 233 C225 213 208 183 230 158Z' fill='white'/%3E%3C/svg%3E" width="40" height="40" alt=""></span>
         <div><b>Tebesa</b><small>Admin</small></div></div>
       <nav class="nav">${NAV.map(([id, label, ic, cnt], i) => (i === 1 ? `<div class="sec">Queues</div>` : i === 4 ? `<div class="sec">Manage</div>` : "") +
-        `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span><span class="sl">${({ overview:"Home", verif:"Verify", settings:"Settings", audit:"Audit" })[id] || label}</span>${cnt && pend[cnt]() ? `<span class="ct">${pend[cnt]()}</span>` : ""}</a>`).join("")}</nav>
+        `<a class="${view === id ? "on" : ""}" data-v="${id}">${svg(ic)}<span class="lbl">${label}</span><span class="sl">${({ overview:"Home", verif:"Verify", rules:"Rules", settings:"Settings", audit:"Audit" })[id] || label}</span>${cnt && pend[cnt]() ? `<span class="ct">${pend[cnt]()}</span>` : ""}</a>`).join("")}</nav>
       <div class="me"><span class="av">Y</span><div style="flex:1"><b>You</b><span>${LIVE_MODE ? "Admin" : "Owner · demo"}</span></div><button class="icb" id="logout" title="Sign out">${svg(I.out)}</button></div></aside>
     <section class="main"><div class="top"><h1>${NAV.find(n => n[0] === view)[1]}</h1>
       <label class="search">${svg(I.search, 18)}<input id="q" placeholder="Search users by name, email or Telegram" value="${esc(q)}"></label>
       <button class="icb msearch" id="msearch" title="Search users">${svg(I.search, 20)}</button>
       <button class="icb" id="theme" title="Dark mode">${svg(I.moon)}</button>
       <button class="icb mout" id="mlogout" title="Sign out">${svg(I.out)}</button></div>
-      <div class="content" id="content">${({ overview, payments:payView, reports:repView, verif:verView, users:userView, settings:setView, audit:auditView })[view]()}</div></section></div>`;
+      <div class="content" id="content">${({ overview, payments:payView, reports:repView, verif:verView, users:userView, rules:rulesView, settings:setView, audit:auditView })[view]()}</div></section></div>`;
   root.querySelectorAll("[data-v]").forEach(a => a.addEventListener("click", () => { view = a.dataset.v; render(); }));
   root.querySelector("#theme").addEventListener("click", () => { dark = !dark; render(); });
   root.querySelector("#logout").addEventListener("click", () => signOut());
   root.querySelector("#mlogout").addEventListener("click", () => signOut());
   root.querySelector("#msearch").addEventListener("click", () => { root.querySelector(".top").classList.add("searching"); root.querySelector("#q").focus(); });
   const qi = root.querySelector("#q"); qi.addEventListener("keydown", e => { if (e.key === "Enter") { q = qi.value.trim(); view = "users"; filt.users = "all"; render(); } });
-  ({ overview:wireOverview, payments:wirePay, reports:wireRep, verif:wireVer, users:wireUsers, settings:wireSet, audit:() => {} })[view]();
+  ({ overview:wireOverview, payments:wirePay, reports:wireRep, verif:wireVer, users:wireUsers, rules:wireRules, settings:wireSet, audit:() => {} })[view]();
   root.querySelectorAll("[data-user]").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); openUser(el.dataset.user); }));
   phoneSplit(root);
   paint();
@@ -864,9 +864,10 @@ Object.assign(LV, {
   usr: { filter: "all", items: [], loaded: false, busy: false, key: "" },
   ver: { items: [], recent: [], verified: 0, sel: null, loaded: false, busy: false },
   set: { plans: [], free: 20, admins: 0, loaded: false, busy: false },
+  rul: { r: null, cap: 20, at: null, loaded: false, busy: false },
   aud: { loaded: false, busy: false },
 });
-const ERR = { cannot_restrict_admin: "Admins can't be suspended or banned.", already_processed: "Someone already handled this.", user_not_found: "This account no longer exists.", bad_price: "Prices must be whole numbers from 1." };
+const ERR = { bad_rules: "Check the numbers (free swipes have a maximum).", likes_over_swipes: "Likes can't be more than swipes.", cannot_restrict_admin: "Admins can't be suspended or banned.", already_processed: "Someone already handled this.", user_not_found: "This account no longer exists.", bad_price: "Prices must be whole numbers from 1." };
 const fail = (what, e) => toast(ERR[e.message] || `Could not ${what} (${e.message})`);
 const pic = (url, size = 40, name = "") => url
   ? `<span class="ava" style="width:${size}px;height:${size}px;display:inline-block"><img src="${esc(url)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></span>`
@@ -1064,7 +1065,7 @@ setView = function () {
     <div class="card"><div class="ch"><h3>Fixed settings</h3></div>
       <div class="lrow"><div style="flex:1"><b>telebirr number</b><div class="muted small">Shown on the payment page of the apps</div></div><b>${esc(settings.telebirr)}</b></div>
       <div class="lrow"><div style="flex:1"><b>Support on Telegram</b><div class="muted small">For receipts and questions</div></div><b>${esc(settings.telegram)}</b></div>
-      <div class="lrow"><div style="flex:1"><b>Free swipes per day</b><div class="muted small">Tebesa Plus is unlimited</div></div><b>${esc(S.free)}</b></div>
+      <div class="lrow"><div style="flex:1"><b>Swipes and likes per day</b><div class="muted small">Change them under Rules</div></div><a class="btn" data-v="rules" style="cursor:pointer">Open Rules</a></div>
       <div class="lrow"><div style="flex:1"><b>Admins</b><div class="muted small">Telegram accounts in the server setting ADMIN_TELEGRAM_IDS</div></div><b>${esc(S.admins)}</b></div>
       <div class="muted small" style="margin-top:12px;line-height:18px">These are set in the apps and on the server, not from this panel. Ask your developer to change them.</div></div>
     <div class="card"><div class="ch"><h3>Telebirr receipts</h3><span class="pill ${S.auto ? "p-ok" : "p-gray"}">${S.auto ? "Automatic" : "Manual"}</span></div>
@@ -1120,6 +1121,43 @@ wireSet = function () {
       if (ok) toast("Prices saved"); S.loaded = false; render(); });
   });
 };
+
+/* ---- Rules: swipes and likes per day (tebesa-mod admin_rules_set; tebesa-social applies them on every swipe) ---- */
+const loadRules = () => load("rul", async S => { const out = await adminCall("admin_settings"); S.r = out.rules; S.cap = out.rules_free_swipes_cap || 20; S.at = out.rules_changed_at; });
+window.rulesView = function () {
+  const S = LV.rul;
+  if (!S.loaded) { loadRules(); return `<div class="card empty"><b>Loading rules…</b></div>`; }
+  const R = S.r, inp = (k, max) => `<input class="field" type="number" min="${k.endsWith("likes") ? 0 : 1}" ${max ? `max="${max}"` : ""} step="1" data-rule="${k}" value="${R[k]}" style="width:100%;max-width:120px">`;
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(340px,1fr))">
+    <div class="card"><div class="ch"><h3>Daily rules</h3><span class="muted small">${S.at ? "Last changed " + ago(Date.parse(S.at)) : "Starting values"}</span></div>
+      <table><thead><tr><th></th><th>Swipes per day</th><th>Likes per day</th></tr></thead><tbody>
+        <tr><td><b>Free</b></td><td>${inp("free_swipes", S.cap)}</td><td>${inp("free_likes")}</td></tr>
+        <tr><td><b>Tebesa Plus</b></td><td>${inp("plus_swipes")}</td><td>${inp("plus_likes")}</td></tr></tbody></table>
+      <div class="acts" style="justify-content:flex-end"><button class="btn pri" id="saveRules">Save rules</button></div></div>
+    <div class="card"><div class="ch"><h3>How the rules work</h3></div>
+      <div class="muted" style="line-height:21px">
+        <div>• <b>Swipes</b> = likes + passes together. <b>Likes</b> include super likes.</div>
+        <div>• When the likes are used up, people can still pass until the swipes are used up.</div>
+        <div>• Swiping the same person again doesn't count. Everything starts again at <b>midnight Addis Ababa time</b>.</div>
+        <div>• Free swipes can be at most <b>${esc(S.cap)}</b> (the server's own limit). Likes can't be more than swipes.</div>
+        <div>• Changes work at once in the Telegram bot, the web app and the Android app. The old app (1.0.12) keeps its old rules.</div>
+        <div>• Super likes per day (1 free, 5 Plus) and messages before a match (3, Plus) stay as they are.</div></div></div></div>`;
+}
+window.wireRules = function () {
+  document.getElementById("saveRules")?.addEventListener("click", () => {
+    const S = LV.rul, next = {};
+    document.querySelectorAll("[data-rule]").forEach(i => { next[i.dataset.rule] = Math.floor(+i.value); });
+    if (Object.values(next).some(v => !Number.isFinite(v) || v < 0)) { toast("Use whole numbers"); return; }
+    if (next.free_swipes < 1 || next.plus_swipes < 1) { toast("Swipes per day must be at least 1"); return; }
+    if (next.free_swipes > S.cap) { toast(`Free swipes can be at most ${S.cap}`); return; }
+    if (next.free_likes > next.free_swipes || next.plus_likes > next.plus_swipes) { toast("Likes can't be more than swipes"); return; }
+    if (Object.keys(next).every(k => next[k] === S.r[k])) { toast("Nothing changed"); return; }
+    confirmBox("Save new daily rules?", `Free: ${next.free_swipes} swipes, ${next.free_likes} likes a day. Tebesa Plus: ${next.plus_swipes} swipes, ${next.plus_likes} likes a day. People get the new rules right away.`, "Save", "pri", async () => {
+      try { await adminCall("admin_rules_set", { rules: next }); toast("Rules saved"); }
+      catch (e) { fail("save the rules", e); }
+      S.loaded = false; render(); });
+  });
+}
 
 /* ---- Audit log (reuses the demo table and its CSV export) ---- */
 auditView = function () {
