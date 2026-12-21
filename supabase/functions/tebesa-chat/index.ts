@@ -109,13 +109,23 @@ async function matchedSet(meId: string) {
   return new Set((inc ?? []).map((s) => s.swiper).filter((id) => liked.has(id)));
 }
 
-/** Messages `me` sent today to people they are not matched with. */
+/** True when `from` has written to `to` (so `to` may answer, even without a match or Plus). */
+async function wroteTo(from: string, to: string) {
+  const { data } = await db.from("messages").select("id").eq("sender", from).eq("recipient", to).limit(1);
+  return (data ?? []).length > 0;
+}
+
+/** Messages `me` sent today to people they are not matched with (answers to people who wrote first don't count). */
 async function prematchSentToday(meId: string) {
   const { data } = await db.from("messages").select("recipient")
     .eq("sender", meId).gte("created_at", dayStart()).limit(500);
   if (!data?.length) return 0;
   const matched = await matchedSet(meId);
-  return data.filter((m) => !matched.has(m.recipient)).length;
+  const others = [...new Set(data.map((m) => m.recipient).filter((r) => !matched.has(r)))];
+  if (!others.length) return 0;
+  const { data: wrote } = await db.from("messages").select("sender").eq("recipient", meId).in("sender", others).limit(1000);
+  const answered = new Set((wrote ?? []).map((m) => m.sender));
+  return data.filter((m) => !matched.has(m.recipient) && !answered.has(m.recipient)).length;
 }
 
 /**
@@ -123,6 +133,7 @@ async function prematchSentToday(meId: string) {
  * - Matched people can always chat (free and Gold).
  * - Not matched: free users get "upgrade_required"; Gold users may send up to
  *   PREMATCH_PER_DAY messages a day ("prematch_limit" after that).
+ * - Anyone may answer a person who wrote to them first (free or Gold, no daily limit; 2026-12-21).
  * - Reading an existing pre-match conversation is allowed for both sides.
  */
 async function requireChannel(me: any, target: unknown, sending = false) {
@@ -137,6 +148,7 @@ async function requireChannel(me: any, target: unknown, sending = false) {
 
   const gold = await isGold(me.id);
   if (sending) {
+    if (await wroteTo(peer.id, me.id)) return { peer, matched: false };
     if (!gold) throw new HttpError("upgrade_required", 403);
     if ((await prematchSentToday(me.id)) >= PREMATCH_PER_DAY) throw new HttpError("prematch_limit", 429);
     return { peer, matched: false };

@@ -3,6 +3,13 @@
 //
 // Actions (POST JSON { action, initData | session, ... }):
 //   privacy_get                         -> { read_receipts, show_online, height }   (my saved settings)
+//   plus_popup                          -> { show, until }  "You got Tebesa Plus" pop-up: true once per new Plus (any device).
+//                                           Shown only when a "…active until…" gold notice came in the last 2 days and this
+//                                           Plus end date wasn't celebrated yet (users.plus_seen_until, set atomically here).
+//   likes_preview                       -> { count, previews: [{ blur }] }  for the Likes tab of free members: how many people
+//                                           liked me (not answered yet) and up to 12 tiny 12-px-wide PNGs of their first
+//                                           photo (data: URLs, cached in public.photo_blurs). No ids or names: the real
+//                                           photo can't be recovered from them.
 //   profile_set { height }              -> { height }  height in cm (120-230), null clears it (users.height_cm)
 //   heights     { ids: [uuid] (<=100) } -> { heights: { [id]: cm } }  for profile cards (only people who set one)
 //   privacy_set { read_receipts?, show_online? } -> { read_receipts, show_online }   (saved on the server for all devices)
@@ -27,6 +34,7 @@
 //
 // Secrets: BOT_TOKEN (already set). Deploy with verify_jwt = false. Rollback: delete the function (apps then fall back).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { decode } from "https://deno.land/x/imagescript@1.3.0/mod.ts";
 
 const env = {
   db: createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!),
@@ -118,6 +126,27 @@ async function tgSend(e: Env, chatId: number, text: string) {
   } catch { /* best effort */ }
 }
 
+/** A tiny (12 px wide) PNG of a photo as a data: URL, for blurred previews. Cached by photo URL. */
+export async function blurOf(e: Env, url: string, budget: { left: number }): Promise<string | null> {
+  const { data: hit } = await e.db.from("photo_blurs").select("data").eq("url", url).maybeSingle();
+  if (hit?.data) return hit.data;
+  if (budget.left <= 0 || !/^https:\/\//.test(url)) return null;
+  budget.left--;
+  try {
+    const r = await (e.fetchFn ?? fetch)(url);
+    if (!r.ok) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.length > 6_000_000) return null;
+    const img: any = await decode(buf);
+    img.resize(12, Math.max(8, Math.min(24, Math.round(12 * img.height / img.width))));
+    const png: Uint8Array = await img.encode(1);
+    let bin = ""; for (const b of png) bin += String.fromCharCode(b);
+    const data = "data:image/png;base64," + btoa(bin);
+    await e.db.from("photo_blurs").upsert({ url, data });
+    return data;
+  } catch { return null; }
+}
+
 export const RECEIPT_KEEP_DAYS = 3;
 /** Deletes receipt pictures of payments that were approved or rejected more than RECEIPT_KEEP_DAYS days ago. */
 export async function cleanReceipts(e: Env, now: number) {
@@ -190,6 +219,45 @@ export async function handle(req: Request, e: Env): Promise<Response> {
     if (!me) return json({ error: "no_profile" }, 403);
     if (RESTRICTED.includes(me.status ?? "")) return json({ error: "account_restricted" }, 403);
     const action = body.action;
+
+    if (action === "plus_popup") {
+      const { data: sub } = await e.db.from("subscriptions").select("expires_at").eq("user_id", me.id).maybeSingle();
+      const until = sub?.expires_at ?? null;
+      if (!until || new Date(until).getTime() <= Date.now()) return json({ show: false, until: null });
+      // Record it first (only one device/tab can win), then decide whether it's a new purchase.
+      const { data: won } = await e.db.from("users").update({ plus_seen_until: until }).eq("id", me.id)
+        .or(`plus_seen_until.is.null,plus_seen_until.lt."${until}"`).select("id");
+      if (!won?.length) return json({ show: false, until });
+      const { data: fresh } = await e.db.from("notifications").select("id").eq("user_id", me.id).eq("type", "gold")
+        .ilike("body", "%active until%").gte("created_at", new Date(Date.now() - 2 * 86400000).toISOString()).limit(1);
+      return json({ show: !!fresh?.length, until });
+    }
+
+    if (action === "likes_preview") {
+      const [{ data: inc }, { data: mine }, { data: bl }] = await Promise.all([
+        e.db.from("swipes").select("swiper,created_at").eq("target", me.id).eq("action", "like").order("created_at", { ascending: false }).limit(500),
+        e.db.from("swipes").select("target").eq("swiper", me.id).limit(5000),
+        e.db.from("blocks").select("blocker,blocked").or(`blocker.eq.${me.id},blocked.eq.${me.id}`),
+      ]);
+      const answered = new Set((mine ?? []).map((r: any) => r.target));
+      const blocked = new Set((bl ?? []).map((b: any) => b.blocker === me.id ? b.blocked : b.blocker));
+      let ids = (inc ?? []).map((r: any) => r.swiper).filter((id: string) => !answered.has(id) && !blocked.has(id));
+      if (ids.length) {
+        const { data: us } = await e.db.from("users").select("id,status").in("id", ids.slice(0, 500));
+        const ok = new Set((us ?? []).filter((u: any) => !RESTRICTED.includes(u.status ?? "")).map((u: any) => u.id));
+        ids = ids.filter((id: string) => ok.has(id));
+      }
+      const first = ids.slice(0, 12);
+      const pic: Record<string, string> = {};
+      if (first.length) {
+        const { data: ph } = await e.db.from("photos").select("user_id,url,position").in("user_id", first).order("position");
+        (ph ?? []).forEach((p: any) => { pic[p.user_id] ??= p.url; });
+      }
+      const budget = { left: 6 };   // at most 6 new thumbnails per call; the rest come next time (cached)
+      const previews = [];
+      for (const id of first) previews.push({ blur: pic[id] ? await blurOf(e, pic[id], budget) : null });
+      return json({ count: ids.length, previews });
+    }
 
     if (action === "privacy_get") return json({ read_receipts: me.read_receipts !== false, show_online: me.show_online !== false, height: me.height_cm ?? null });
 
