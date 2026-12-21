@@ -316,9 +316,8 @@
   .lcard b { position:absolute; left:14px; bottom:14px; color:#fff; font-size:17px; } .lcard .lock { position:absolute; inset:0; display:grid; place-items:center; color:#fff; }
   /* free members: who liked you, blurred, in one row you swipe sideways (arrows on wide screens) */
   .lkwrap { position:relative; margin:0 0 8px; }
-  .lkrow { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 2px 14px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
-  .lkrow::-webkit-scrollbar { display:none; }
-  .lkc { flex:none; width:168px; aspect-ratio:.72; border-radius:18px; overflow:hidden; position:relative; scroll-snap-align:start; cursor:pointer;
+  .lkrow { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:14px; padding:4px 0 14px; }
+  .lkc { aspect-ratio:.72; border-radius:18px; overflow:hidden; position:relative; scroll-snap-align:start; cursor:pointer;
     background:linear-gradient(160deg,#C9C2FF,#F5B8D2); box-shadow:0 8px 22px rgba(28,21,87,.14); transition:transform .15s; }
   .lkc:hover { transform:translateY(-3px); }
   .lkc i { position:absolute; inset:-18px; background-size:cover; background-position:center; filter:blur(14px) saturate(1.15); transform:scale(1.1); }
@@ -331,7 +330,7 @@
     box-shadow:0 4px 14px rgba(0,0,0,.18); cursor:pointer; display:grid; place-items:center; font-size:20px; }
   .lkarrow.prev { inset-inline-start:-14px; } .lkarrow.next { inset-inline-end:-14px; }
   .lkswipe { font-size:13px; color:var(--muted); margin:0 0 10px; }
-  @media (max-width:700px) { .lkarrow { display:none; } .lkc { width:142px; } .lhead { flex-direction:column; align-items:stretch; gap:14px; } .lhead .btn { width:100% !important; } }
+  @media (max-width:700px) { .lkarrow { display:none; } .lkrow { grid-template-columns:1fr 1fr; gap:10px; } .lhead { flex-direction:column; align-items:stretch; gap:14px; } .lhead .btn { width:100% !important; } }
 
   /* ---------- chats ---------- */
   .chats { display:grid; grid-template-columns:360px minmax(0,1fr); height:100%; min-height:0; }
@@ -1439,11 +1438,7 @@ function likesRow(list) {
   const cards = lp ? (lp.previews || []).map(p => `<div class="lkc" data-act="push" data-arg="plus">${p.blur ? `<i style="background-image:url('${p.blur}')"></i>` : ""}<span class="lk">${lock}</span><span class="h">${heart}</span></div>`)
     : list.slice(0, 12).map(p => `<div class="lkc" data-act="push" data-arg="plus">${pic(p, 0)}<span class="lk">${lock}</span><span class="h">${heart}</span></div>`);
   const shown = cards.length;
-  const step = dir => `onclick="const r=this.parentNode.querySelector('.lkrow');r.scrollBy({left:${dir}*(document.dir==='rtl'?-1:1)*360,behavior:'smooth'})"`;
-  return { n, html: !n ? "" : `${n > 2 ? `<div class="lkswipe">${T("likes_swipe")} ${document.dir === "rtl" ? "←" : "→"}</div>` : ""}
-    <div class="lkwrap">${n > 5 ? `<button class="lkarrow prev" ${step(-1)} aria-label="‹">‹</button>` : ""}
-      <div class="lkrow">${cards.join("")}${n > shown ? `<div class="lkc more" data-act="push" data-arg="plus">+${n - shown}</div>` : ""}</div>
-      ${n > 5 ? `<button class="lkarrow next" ${step(1)} aria-label="›">›</button>` : ""}</div>` };
+  return { n, html: !n ? "" : `<div class="lkwrap"><div class="lkrow">${cards.join("")}${n > shown ? `<div class="lkc more" data-act="push" data-arg="plus">+${n - shown}</div>` : ""}</div></div>` };
 }
 function vLikes() {
   const list = DB.likes(), prem = DB.premium(), supers = DB.supers ? DB.supers() : [];
@@ -1469,9 +1464,9 @@ function chatRows() {
   const row = (p, badge) => { const c = DB.conversation(p.id), l = c[c.length - 1], un = !l.mine && !l.read;
     return `<div class="crow2 ${S.chatId === p.id ? "on" : ""}" data-act="openChat" data-arg="${p.id}"><span style="position:relative">${ava(p.seed, 56)}${DB === LIVE_DB && L.online[p.id] ? `<span class="ondot"></span>` : ""}${badge ? `<span class="prebadge">${svg(P.star, 11)}</span>` : ""}</span>
       <div class="tx"><b>${esc(p.name)}</b><span class="l ${un ? "unread" : ""}" dir="auto">${esc(l.mine ? t("you_prefix", l.text) : l.text)}</span></div>${un ? `<span class="ud"></span>` : ""}</div>`; };
-  return `<div class="h">${T("new_matches")}</div><div class="nmrail">
-      <div class="nm76" data-act="go" data-arg="likes"><div class="b prem"><div>${svg(P.heart)}<div style="font-weight:700">${DB.likes().length}</div></div></div>${T("tab_likes")}</div>
-      ${fresh.map(m => `<div class="nm76" data-act="openChat" data-arg="${m.id}"><div class="b">${pic(m.p, 0)}${m.isNew ? `<span class="new"></span>` : ""}</div>${esc(m.p.name)}</div>`).join("")}</div>
+  // "New matches" shows matched people only (no Likes tile); hidden when there are none.
+  return `${fresh.length ? `<div class="h">${T("new_matches")}</div><div class="nmrail">
+      ${fresh.map(m => `<div class="nm76" data-act="openChat" data-arg="${m.id}"><div class="b">${pic(m.p, 0)}${m.isNew ? `<span class="new"></span>` : ""}</div>${esc(m.p.name)}</div>`).join("")}</div>` : ""}
     <div class="h" style="padding-top:18px">${T("messages")}</div>
     ${convos.length ? convos.map(m => row(m.p)).join("") : `<div class="help" style="padding:6px 18px 12px">${T("no_messages_body")}</div>`}
     ${pre.length ? `<div class="h" style="padding-top:18px">${T("sent_before_match")}</div>${pre.map(p => row(p, true)).join("")}` : ""}`;
