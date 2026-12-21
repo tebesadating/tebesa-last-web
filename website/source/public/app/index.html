@@ -514,7 +514,23 @@
     .dbtns .ra { zoom:.78; }
     .disc > div { min-width:0; max-width:100%; }
     .scard .info { padding:90px 14px 14px; }
+    /* phone layout: nothing wider than the screen */
+    .wrap { padding:16px 12px 40px; }
+    .megrid, .paygrid, .editgrid, .setgrid, .plushero { grid-template-columns:minmax(0,1fr); }
+    .megrid > *, .paygrid > *, .editgrid > *, .setgrid > *, .plushero > * { min-width:0; }
+    .mecol { padding:22px 14px; }
+    .plushero { padding:26px 18px; gap:22px; border-radius:22px; }
+    .plushero .title { font-size:30px; }
+    .chats { grid-template-columns:minmax(0,1fr); }
+    .chats:not(.open) .cpanel, .chats.open .clist { display:none; }
+    .obtop { padding:0 12px; gap:10px; }
+    .inrow { gap:8px; padding-inline:10px; } .inbox { min-width:0; flex:1; } .inbox input { min-width:0; width:100%; }
+    .plans { gap:8px; } .plan { min-width:0; padding:14px 4px; }
+    .topbar { padding:0 10px 0 14px; gap:6px; } .topbar h2 { min-width:0; font-size:20px; }
+    .tbtn { min-width:0; max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   }
+  .cback { display:none; }
+  @media (max-width:600px) { .cback { display:grid; margin-inline-start:-8px; } .chead { padding:0 10px; } }
 </style>
 </head>
 <body>
@@ -1483,7 +1499,7 @@ function chatRows() {
     ${pre.length ? `<div class="h" style="padding-top:18px">${T("sent_before_match")}</div>${pre.map(p => row(p, true)).join("")}` : ""}`;
 }
 function vChats() {
-  return `<div class="chats"><div class="clist" data-keep="clist">
+  return `<div class="chats${S.chatId ? " open" : ""}"><div class="clist" data-keep="clist">
       <div class="search">${svg(P.search, 22)}<input class="field" id="chatQ" data-in="chatQ" placeholder="${T("search_matches", DB.matches().length)}" value="${esc(S.chatQ)}"></div>
       <div id="chatRows">${chatRows()}</div></div>
     <div class="cpanel">${S.chatId && DB.person(S.chatId) ? vChat() : `<div class="empty"><div class="ic">${svg(P.chat, 46)}</div><h3>${T("no_messages_title")}</h3><p>${T("no_messages_body")}</p></div>`}</div></div>`;
@@ -1494,7 +1510,7 @@ function vChat() {
   const items = [["view_profile", P.person, "prof"], ...(msgs.length ? [["delete_chat", P.trash, "del"]] : []), ...(matched ? [["unmatch", P.heart, "unm"]] : []),
     ["block", P.block, "blk"], ["report", P.shield, "rep", true]];
   const openers = [t("hey_name", p.name), t("opener_hi"), p.interests[0] ? t("opener_interest", interestLabel(p.interests[0])) : null, p.prompts[0] ? t("opener_prompt", p.prompts[0][1]) : null].filter(Boolean);
-  return `<div class="chead"><span class="ring" data-act="openPerson" data-arg="${n}">${ava(p.seed, 40)}</span>
+  return `<div class="chead"><button class="iconbtn cback" data-act="chatBack" aria-label="${T("back")}">${svg(P.back, 22, "flip")}</button><span class="ring" data-act="openPerson" data-arg="${n}">${ava(p.seed, 40)}</span>
       <div class="who" data-act="openPerson" data-arg="${n}"><b>${esc(p.name)}</b><span style="${DB === LIVE_DB && L.online[n] ? "color:#16A34A" : ""}">${!matched ? T("not_matched_status") : DB === LIVE_DB ? (L.online[n] ? T("online_now") : "") : T("active_recently")}</span></div>
       <button class="iconbtn" style="color:#5B4CF0" data-act="report" title="${T("safety_toolkit")}">${svg(P.shield, 22)}</button>
       <button class="iconbtn" data-act="chatMenu" title="${T("more")}">${svg(P.more, 22)}</button></div>
@@ -1883,6 +1899,7 @@ const ACT = {
   matchClose() { S.match = null; render(); },
   /* chats */
   openChat(id) { openChat(id); },
+  chatBack() { S.chatId = null; S.menu = false; S.emoji = false; render(); },
   chatMenu() { S.menu = !S.menu; render(); },
   emoji() { S.emoji = !S.emoji; S.focus = "msgIn"; render(); },
   etab(i) { S.emojiTab = +i; render(); },
