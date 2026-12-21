@@ -97,6 +97,7 @@ async function grantGold(userId: string, days: number) {
   if (error) throw new Error("grant_failed: " + error.message);
   return expires;
 }
+const RULE_DEFAULTS = { free_swipes: 20, free_likes: 8, plus_swipes: 40, plus_likes: 15 };   // same as tebesa-social
 async function audit(adminTid: number, act: string, target: unknown, detail: unknown = "") {
   try {
     const { error } = await db.from("admin_audit").insert({
@@ -418,12 +419,35 @@ Deno.serve(async (req) => {
         const { data: plans, error } = await db.from("plans").select("id,days,price_etb,price_stars,active").neq("id", "admin_test").order("days");
         if (error) return json({ error: "db_plans: " + error.message }, 500);
         const { data: auto } = await db.from("app_settings").select("value,updated_at,updated_by").eq("key", "telebirr_auto_approve").maybeSingle();
+        const { data: rl } = await db.from("app_settings").select("value,updated_at").eq("key", "rules").maybeSingle();
         return json({ plans: plans ?? [], free_daily_swipes: FREE_DAILY_SWIPES, admins: ADMINS.length,
-          auto_approve: auto?.value === true, auto_changed_at: auto?.updated_at ?? null });
+          auto_approve: auto?.value === true, auto_changed_at: auto?.updated_at ?? null,
+          rules: { ...RULE_DEFAULTS, ...(rl?.value ?? {}) }, rules_changed_at: rl?.updated_at ?? null, rules_free_swipes_cap: FREE_DAILY_SWIPES });
+      }
+
+      // Daily rules for the new apps (bot, web app, Android): swipes and likes per day, free and Plus.
+      // tebesa-social reads them on every swipe. Free swipes can't go above FREE_DAILY_SWIPES (rapid-processor's own limit).
+      if (action === "admin_rules_set") {
+        const r = body.rules ?? {};
+        const num = (v: unknown, lo: number, hi: number) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+        const next = {
+          free_swipes: num(r.free_swipes, 1, FREE_DAILY_SWIPES), free_likes: num(r.free_likes, 0, 1000),
+          plus_swipes: num(r.plus_swipes, 1, 5000), plus_likes: num(r.plus_likes, 0, 5000),
+        };
+        if (Object.values(next).some((v) => v === null)) return json({ error: "bad_rules", free_swipes_max: FREE_DAILY_SWIPES }, 400);
+        if (next.free_likes! > next.free_swipes! || next.plus_likes! > next.plus_swipes!) return json({ error: "likes_over_swipes" }, 400);
+        const { data: old } = await db.from("app_settings").select("value").eq("key", "rules").maybeSingle();
+        const { error } = await db.from("app_settings").upsert(
+          { key: "rules", value: next, updated_at: new Date().toISOString(), updated_by: tgu.id }, { onConflict: "key" });
+        if (error) return json({ error: "db_settings: " + error.message }, 500);
+        const was = { ...RULE_DEFAULTS, ...(old?.value ?? {}) };
+        await audit(tgu.id, "Changed daily rules", "Swipes and likes per day",
+          `Free ${was.free_swipes}/${was.free_likes} → ${next.free_swipes}/${next.free_likes}, Plus ${was.plus_swipes}/${was.plus_likes} → ${next.plus_swipes}/${next.plus_likes} (swipes/likes)`);
+        return json({ ok: true, rules: next });
       }
 
       // Automatic Telebirr approval on/off. When on, the database approves each new receipt at once (trigger
-      // payments_telebirr_auto; one per person every 3 days). Admins can still look at them under Approved.
+      // payments_telebirr_auto; not while the person's previous automatic plan is still running). Admins can still look at them under Approved.
       if (action === "admin_auto_set") {
         const on = body.on === true;
         const { error } = await db.from("app_settings").upsert(
@@ -505,7 +529,7 @@ Deno.serve(async (req) => {
           await db.from("payments").update({ status: "pending" }).eq("id", pay.id);
           return json({ error: String((e as Error).message ?? e) }, 500);
         }
-        await notifyUser(pay.user_id, "gold", `🌟 Tebesa Gold is active until ${until.slice(0, 10)}. Enjoy!`);
+        await notifyUser(pay.user_id, "gold", `🌟 Tebesa Plus is active until ${until.slice(0, 10)}. Enjoy!`);
         await audit(tgu.id, "Approved receipt", await who(pay.user_id), `${pay.plan_id} · payment ${pay.id}`);
         return json({ ok: true, until });
       }
@@ -529,7 +553,7 @@ Deno.serve(async (req) => {
         const { data: u } = await db.from("users").select("id").eq("telegram_id", body.telegram_id).maybeSingle();
         if (!u) return json({ error: "user_not_found" }, 404);
         const until = await grantGold(u.id, days);
-        await notifyUser(u.id, "gold", `🌟 Tebesa Gold is active until ${until.slice(0, 10)}. Enjoy!`);
+        await notifyUser(u.id, "gold", `🌟 Tebesa Plus is active until ${until.slice(0, 10)}. Enjoy!`);
         await audit(tgu.id, "Gave Plus", await who(u.id), `${days} days, until ${until.slice(0, 10)}`);
         return json({ ok: true, until });
       }

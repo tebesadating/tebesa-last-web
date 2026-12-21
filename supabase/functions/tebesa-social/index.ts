@@ -10,6 +10,13 @@
 //                                           liked me (not answered yet) and up to 12 tiny 12-px-wide PNGs of their first
 //                                           photo (data: URLs, cached in public.photo_blurs). No ids or names: the real
 //                                           photo can't be recovered from them.
+//   limits                              -> { plus, swipes_max, likes_max, swipes_left, likes_left, reset_at }  today's allowance
+//   discover { filters }                -> rapid-processor "discover", but stops at my daily swipe allowance (rules below)
+//   swipe { target, dir: like|pass }    -> rapid-processor "swipe" after checking the daily rules: 429 swipe_limit / like_limit
+//                                           (+ { max, reset_at }). Swiping the same person again doesn't count.
+//   stars_invoice { plan }              -> { url, payment }  Telegram Stars invoice titled "Tebesa Plus" (tebesa-pay approves it)
+//   Daily rules (admin panel -> Settings -> Rules; app_settings key "rules"): free_swipes, free_likes, plus_swipes, plus_likes.
+//   Defaults 20 / 8 / 40 / 15. Day = Addis Ababa day. The old app still calls rapid-processor directly (its own rules).
 //   profile_set { height }              -> { height }  height in cm (120-230), null clears it (users.height_cm)
 //   heights     { ids: [uuid] (<=100) } -> { heights: { [id]: cm } }  for profile cards (only people who set one)
 //   privacy_set { read_receipts?, show_online? } -> { read_receipts, show_online }   (saved on the server for all devices)
@@ -147,6 +154,46 @@ export async function blurOf(e: Env, url: string, budget: { left: number }): Pro
   } catch { return null; }
 }
 
+// ---- Daily rules (editable in the admin panel) ----
+export const RULE_DEFAULTS = { free_swipes: 20, free_likes: 8, plus_swipes: 40, plus_likes: 15 };
+export async function getRules(db: any): Promise<typeof RULE_DEFAULTS> {
+  const { data } = await db.from("app_settings").select("value").eq("key", "rules").maybeSingle();
+  const v = data?.value ?? {};
+  const n = (x: unknown, d: number) => { const k = Math.floor(Number(x)); return Number.isFinite(k) && k >= 0 ? k : d; };
+  return { free_swipes: n(v.free_swipes, 20), free_likes: n(v.free_likes, 8), plus_swipes: n(v.plus_swipes, 40), plus_likes: n(v.plus_likes, 15) };
+}
+/** Today's allowance for me (Addis Ababa day). Same counting as rapid-processor: every new swipe row made today. */
+export async function allowance(e: Env, me: string, now: number) {
+  const [rules, plus] = await Promise.all([getRules(e.db), isPlus(e.db, me, now)]);
+  const start = dayStart(now);
+  const [{ count: swipes }, { count: likes }] = await Promise.all([
+    e.db.from("swipes").select("target", { count: "exact", head: true }).eq("swiper", me).gte("created_at", start),
+    e.db.from("swipes").select("target", { count: "exact", head: true }).eq("swiper", me).eq("action", "like").gte("created_at", start),
+  ]);
+  const swipesMax = plus ? rules.plus_swipes : rules.free_swipes, likesMax = plus ? rules.plus_likes : rules.free_likes;
+  return { plus, swipes_max: swipesMax, likes_max: likesMax,
+    swipes_left: Math.max(0, swipesMax - (swipes ?? 0)), likes_left: Math.max(0, likesMax - (likes ?? 0)),
+    reset_at: new Date(new Date(start).getTime() + 86400000).toISOString() };
+}
+/** null = allowed; otherwise the 429 answer. A swipe on someone I already swiped doesn't use a swipe (like rapid-processor),
+ *  but turning a pass into a like does use a like. */
+async function checkSwipe(e: Env, me: string, target: string, like: boolean, now: number) {
+  const { data: prev } = await e.db.from("swipes").select("action").eq("swiper", me).eq("target", target).maybeSingle();
+  const a = await allowance(e, me, now);
+  if (!prev && a.swipes_left <= 0) return json({ error: "swipe_limit", plus: a.plus, max: a.swipes_max, reset_at: a.reset_at }, 429);
+  if (like && prev?.action !== "like" && a.likes_left <= 0) return json({ error: "like_limit", plus: a.plus, max: a.likes_max, reset_at: a.reset_at }, 429);
+  return null;
+}
+async function rapid(e: Env, tid: number, payload: Record<string, unknown>) {
+  const r = await (e.fetchFn ?? fetch)(`${e.sbUrl}/functions/v1/rapid-processor`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${e.serviceKey}`, apikey: e.serviceKey },
+    body: JSON.stringify({ ...payload, initData: await mintInitData(tid, e.botToken) }),
+  });
+  const out: any = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, out };
+}
+
 export const RECEIPT_KEEP_DAYS = 3;
 /** Deletes receipt pictures of payments that were approved or rejected more than RECEIPT_KEEP_DAYS days ago. */
 export async function cleanReceipts(e: Env, now: number) {
@@ -219,6 +266,53 @@ export async function handle(req: Request, e: Env): Promise<Response> {
     if (!me) return json({ error: "no_profile" }, 403);
     if (RESTRICTED.includes(me.status ?? "")) return json({ error: "account_restricted" }, 403);
     const action = body.action;
+
+    if (action === "limits") return json(await allowance(e, me.id, now));
+
+    if (action === "discover") {
+      const a = await allowance(e, me.id, now);
+      if (a.swipes_left <= 0) return json({ profiles: [], gold: a.plus, limitReached: true, swipesLeft: 0, likesLeft: a.likes_left, resetAt: a.reset_at, plus: a.plus });
+      const r = await rapid(e, tid, { action: "discover", filters: body.filters ?? {} });
+      if (!r.ok) return json(r.out?.error ? r.out : { error: "discover_failed" }, r.status || 500);
+      const profiles = (r.out.profiles ?? []).slice(0, a.swipes_left);
+      return json({ ...r.out, profiles, swipesLeft: a.swipes_left, likesLeft: a.likes_left, resetAt: r.out.resetAt ?? a.reset_at, plus: a.plus });
+    }
+
+    if (action === "swipe") {
+      const target = String(body.target ?? "");
+      if (!UUID.test(target) || target === me.id) return json({ error: "bad_target" }, 400);
+      const like = body.dir === "like";
+      const stop = await checkSwipe(e, me.id, target, like, now);
+      if (stop) return stop;
+      const r = await rapid(e, tid, { action: "swipe", target, dir: like ? "like" : "pass" });
+      if (!r.ok || !r.out?.ok) return json(r.out?.error ? r.out : { error: "swipe_failed" }, r.ok ? 500 : r.status);
+      const a = await allowance(e, me.id, now);
+      return json({ ...r.out, swipes_left: a.swipes_left, likes_left: a.likes_left });
+    }
+
+    if (action === "stars_invoice") {
+      const plan = String(body.plan ?? "");
+      const { data: pl } = await e.db.from("plans").select("id,days,price_stars,active").eq("id", plan).maybeSingle();
+      if (!pl || !pl.active) return json({ error: "bad_plan" }, 400);
+      const stars = Number(pl.price_stars);
+      if (!Number.isInteger(stars) || stars < 1 || stars > 10000) return json({ error: "stars_price_missing" }, 400);
+      const { data: pay, error: pErr } = await e.db.from("payments").insert({
+        user_id: me.id, plan_id: pl.id, method: "stars", amount: stars, currency: "XTR", status: "pending",
+      }).select("id").single();
+      if (pErr) return json({ error: "payment_failed" }, 500);
+      const label = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" }[pl.id as string] ?? pl.id;
+      const call = (m: string, b: unknown) => e.tg ? e.tg(m, b) : fetch(`https://api.telegram.org/bot${e.botToken}/${m}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
+      const res: any = await call("createInvoiceLink", {
+        title: `Tebesa Plus · ${label}`, description: `${pl.days} day${pl.days > 1 ? "s" : ""} of Tebesa Plus`,
+        payload: String(pay.id), currency: "XTR", prices: [{ label: `Tebesa Plus ${label}`, amount: stars }],
+      });
+      if (!res?.ok) {
+        await e.db.from("payments").update({ status: "failed", note: String(res?.description ?? "") }).eq("id", pay.id);
+        return json({ error: "invoice_failed" }, 502);
+      }
+      return json({ url: res.result, payment: pay.id });
+    }
 
     if (action === "plus_popup") {
       const { data: sub } = await e.db.from("subscriptions").select("expires_at").eq("user_id", me.id).maybeSingle();
@@ -386,6 +480,8 @@ export async function handle(req: Request, e: Env): Promise<Response> {
       const allow = await superAllowance(e.db, me.id, now);
       if (already) return json({ ok: true, matched: false, left: allow.left, already: true });
       if (allow.left <= 0) return json({ error: "super_limit", left: 0, limit: allow.limit }, 429);
+      const stop = await checkSwipe(e, me.id, target, true, now);
+      if (stop) return stop;
       // The like itself goes through rapid-processor, so every like rule applies (eligibility, daily swipes, match).
       const r = await (e.fetchFn ?? fetch)(`${e.sbUrl}/functions/v1/rapid-processor`, {
         method: "POST",
